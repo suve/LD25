@@ -1,6 +1,6 @@
 (*
  * colorful - simple 2D sideview shooter
- * Copyright (C) 2022-2024 suve (a.k.a. Artur Frenszek-Iwicki)
+ * Copyright (C) 2022-2026 suve (a.k.a. Artur Frenszek-Iwicki)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License, version 3,
@@ -42,6 +42,7 @@ Type
 		Private
 			Items: Array of TMenuItem;
 			Count: sInt;
+			Selected: sInt;
 
 			FontScale: uInt;
 			MaxTextWidth: uInt;
@@ -53,6 +54,10 @@ Type
 		Public
 			Function AddItem(Letter: Char; Caption: AnsiString; Colour: PSDL_Colour): sInt;
 			Function EditItem(Index: sInt; NewCaption: AnsiString): Boolean;
+
+			Procedure SetSelection(Selection: sInt);
+			Procedure SelectPrevious();
+			Procedure SelectNext();
 
 			Procedure SetFontScale(Scale: uInt);
 			Procedure SetVerticalOffset(Offset: uInt);
@@ -144,6 +149,29 @@ Begin
 	Result := True
 End;
 
+Procedure TMenu.SetSelection(Selection: sInt);
+Begin
+	If(Selection < 0) then
+		Self.Selected := 0
+	else if(Selection >= Self.Count) then
+		Self.Selected := (Self.Count - 1)
+	else
+		Self.Selected := Selection
+End;
+
+Procedure TMenu.SelectPrevious();
+Begin
+	If (Self.Selected = 0) then
+		Self.Selected := (Self.Count - 1)
+	else
+		Self.Selected -= 1
+End;
+
+Procedure TMenu.SelectNext();
+Begin
+	Self.Selected := (Self.Selected + 1) mod Self.Count
+End;
+
 Procedure TMenu.SetFontScale(Scale: uInt);
 Var
 	Idx: sInt;
@@ -169,7 +197,8 @@ End;
 Procedure TMenu.Draw();
 Var
 	Idx: sInt;
-	XPos, YPos, RowHeight: uInt;
+	XPos, YPos, RowHeight, RowWidth: uInt;
+	x1, y1, x2, y2: sInt;
 Begin
 	If (Self.OffsetsAreDirty) then Self.RecalculateOffsets();
 
@@ -186,6 +215,19 @@ Begin
 		{$ENDIF}
 
 		Fonts.PrintText(Self.Items[Idx].Caption, Assets.Font, XPos, YPos, ALIGN_LEFT, ALIGN_TOP, Self.Items[Idx].Colour);
+
+		If (Idx = Self.Selected) then begin
+			RowWidth := Fonts.GetTextWidth(Self.Items[Idx].Caption, Assets.Font);
+			x1 := XPos - 4;
+			x2 := XPos + (RowWidth - 1) + 4;
+			y1 := YPos - 2;
+			y2 := YPos + (RowHeight - 1) + 2;
+
+			SDL_SetRenderDrawColor(Renderer, Self.Items[Idx].Colour^.R, Self.Items[Idx].Colour^.G, Self.Items[Idx].Colour^.B, 255);
+			SDL_RenderDrawLine(Renderer, x1, y1, x2, y1);
+			SDL_RenderDrawLine(Renderer, x1, y2, x2, y2)
+		end;
+
 		YPos += Self.VertSpacing + RowHeight
 	end
 End;
@@ -197,10 +239,18 @@ Begin
 	For Idx := 0 to (Self.Count - 1) do
 		If(Ev^.Key.Keysym.Sym = Self.Items[Idx].Key) then Exit(Self.Items[Idx].Letter);
 
-	If (Ev^.Key.Keysym.Sym = SDLK_Escape) or (Ev^.Key.Keysym.Sym = SDLK_AC_Back) then
+	If (Ev^.Key.Keysym.Sym = SDLK_Return) then
+		Result := Self.Items[Self.Selected].Letter
+	else if (Ev^.Key.Keysym.Sym = SDLK_Escape) or (Ev^.Key.Keysym.Sym = SDLK_AC_Back) then
 		Result := CHOICE_BACK
-	else
+	else begin
+		If (Ev^.Key.Keysym.Sym = SDLK_UP) then
+			Self.SelectPrevious()
+		else if (Ev^.Key.Keysym.Sym = SDLK_DOWN) then
+			Self.SelectNext();
+
 		Result := CHOICE_NONE
+	end
 End;
 
 Function TMenu.ProcessMouseEvent(ev: PSDL_Event): Char;
@@ -257,6 +307,7 @@ Constructor TMenu.Create(Capacity: uInt);
 Begin
 	SetLength(Self.Items, Capacity);
 	Self.Count := 0;
+	Self.Selected := 0;
 	Self.FontScale := 1;
 	Self.MaxTextWidth := 0;
 	Self.VertPos := TitleGfx^.H;
