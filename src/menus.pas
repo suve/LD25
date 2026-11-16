@@ -64,6 +64,7 @@ Type
 
 			Procedure Draw();
 			Function ProcessEvent(ev: PSDL_Event):Char;
+			Function ProcessControllerButtonEvent(ev: PSDL_Event):Char;
 			Function ProcessKeyboardEvent(ev: PSDL_Event):Char;
 			Function ProcessMouseEvent(ev: PSDL_Event):Char;
 
@@ -232,6 +233,22 @@ Begin
 	end
 End;
 
+Function TMenu.ProcessControllerButtonEvent(ev: PSDL_Event): Char;
+Begin
+	If (Ev^.cButton.Button = SDL_CONTROLLER_BUTTON_START) then
+		Result := Self.Items[Self.Selected].Letter
+	else if (Ev^.cButton.Button = SDL_CONTROLLER_BUTTON_BACK) then
+		Result := CHOICE_BACK
+	else begin
+		If (Ev^.cButton.Button = SDL_CONTROLLER_BUTTON_DPAD_UP) then
+			Self.SelectPrevious()
+		else if (Ev^.cButton.Button = SDL_CONTROLLER_BUTTON_DPAD_DOWN) then
+			Self.SelectNext();
+
+		Result := CHOICE_NONE
+	end
+End;
+
 Function TMenu.ProcessKeyboardEvent(ev: PSDL_Event): Char;
 Var
 	Idx: sInt;
@@ -276,6 +293,7 @@ Function TMenu.ProcessEvent(ev: PSDL_Event): Char;
 Begin
 	If (Ev^.Type_ = SDL_QuitEv) then Exit(CHOICE_QUIT);
 	If (Ev^.Type_ = SDL_KeyDown) then Exit(Self.ProcessKeyboardEvent(ev));
+	If (Ev^.Type_ = SDL_ControllerButtonDown) then Exit(Self.ProcessControllerButtonEvent(ev));
 	If (Ev^.Type_ = SDL_MouseButtonDown) then begin
 		{$IFDEF LD25_MOBILE} TranslateMouseEventCoords(ev); {$ENDIF}
 		Exit(Self.ProcessMouseEvent(ev))
