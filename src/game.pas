@@ -1,6 +1,6 @@
 (*
  * colorful - simple 2D sideview shooter
- * Copyright (C) 2012-2024 suve (a.k.a. Artur Frenszek Iwicki)
+ * Copyright (C) 2012-2026 suve (a.k.a. Artur Frenszek Iwicki)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License, version 3,
@@ -103,24 +103,55 @@ Begin
 End;
 {$ENDIF}
 
-Procedure HandleGamepadButton(Const NewState: Boolean);
+Procedure HandleGamepadButton(Const NewState: Boolean; Var NewPaused: Boolean);
 Var
 	btn: TSDL_GameControllerButton;
+	Matched: Boolean;
 Begin
 	btn := Ev.cButton.Button;
+	Matched := False;
 
-	If (btn = PadShootLeft.Button) then Key[KEY_SHOOTLEFT] := NewState else
-	If (btn = PadShootRight.Button) then Key[KEY_SHOOTRIGHT] := NewState else
-	If (PadMovementMode = CMM_DPAD) then begin
-		If(btn = SDL_CONTROLLER_BUTTON_DPAD_UP) then Key[KEY_UP] := NewState else
-		If(btn = SDL_CONTROLLER_BUTTON_DPAD_RIGHT) then Key[KEY_RIGHT] := NewState else
-		If(btn = SDL_CONTROLLER_BUTTON_DPAD_DOWN) then Key[KEY_DOWN] := NewState else
-		If(btn = SDL_CONTROLLER_BUTTON_DPAD_LEFT) then Key[KEY_LEFT] := NewState
-		else Exit()
-	end
-	else Exit();
+	If (btn = PadShootLeft.Button) then begin
+		Key[KEY_SHOOTLEFT] := NewState;
+		Matched := True
+	end else
+	If (btn = PadShootRight.Button) then begin
+		Key[KEY_SHOOTRIGHT] := NewState;
+		Matched := True
+	end;
 
-	Controllers.SetLastUsedID(Ev.cButton.Which)
+	If (Not Matched) and (PadMovementMode = CMM_DPAD) then begin
+		If(btn = SDL_CONTROLLER_BUTTON_DPAD_UP) then begin
+			Key[KEY_UP] := NewState;
+			Matched := True
+		end else
+		If(btn = SDL_CONTROLLER_BUTTON_DPAD_RIGHT) then begin
+			Key[KEY_RIGHT] := NewState;
+			Matched := True
+		end else
+		If(btn = SDL_CONTROLLER_BUTTON_DPAD_DOWN) then begin
+			Key[KEY_DOWN] := NewState;
+			Matched := True
+		end else
+		If(btn = SDL_CONTROLLER_BUTTON_DPAD_LEFT) then begin
+			Key[KEY_LEFT] := NewState;
+			Matched := True
+		end else
+	end;
+
+	// For the start/select buttons, handle only the "down" event
+	If (Not Matched) and (NewState = True) then begin
+		If (btn = SDL_CONTROLLER_BUTTON_BACK) then begin
+			WantToQuit := True;
+			Matched := True
+		end else
+		If (btn = SDL_CONTROLLER_BUTTON_START) then begin
+			NewPaused := (Not NewPaused);
+			Matched := True
+		end else
+	end;
+
+	If Matched then Controllers.SetLastUsedID(Ev.cButton.Which)
 End;
 
 Procedure GatherInput();
@@ -196,10 +227,10 @@ Begin
 			end
 		end else
 		If (Ev.Type_ = SDL_ControllerButtonDown) then begin
-			HandleGamepadButton(True)
+			HandleGamepadButton(True, NewPaused)
 		end else
 		If (Ev.Type_ = SDL_ControllerButtonUp) then begin
-			HandleGamepadButton(False)
+			HandleGamepadButton(False, NewPaused)
 		end else
 		If (Ev.Type_ = SDL_ControllerDeviceAdded) or (Ev.Type_ = SDL_ControllerDeviceRemoved) then begin
 			Controllers.HandleDeviceEvent(@Ev)
