@@ -1,6 +1,6 @@
 (*
  * colorful - simple 2D sideview shooter
- * Copyright (C) 2024 suve (a.k.a. Artur Frenszek-Iwicki)
+ * Copyright (C) 2024-2026 suve (a.k.a. Artur Frenszek-Iwicki)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License, version 3,
@@ -330,7 +330,12 @@ Begin
 	then
 		Result := CBV_AXIS
 	else
-	If(Self.Button > SDL_CONTROLLER_BUTTON_INVALID) and (Self.Button < SDL_CONTROLLER_BUTTON_MAX)
+	If(
+		(Self.Button > SDL_CONTROLLER_BUTTON_INVALID) and
+		(Self.Button <> SDL_CONTROLLER_BUTTON_BACK) and
+		(Self.Button <> SDL_CONTROLLER_BUTTON_START) and
+		(Self.Button < SDL_CONTROLLER_BUTTON_MAX)
+	)
 	then
 		Result := CBV_BUTTON
 	else
