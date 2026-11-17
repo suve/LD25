@@ -55,7 +55,8 @@ Type
 			Function AddItem(Letter: Char; Caption: AnsiString; Colour: PSDL_Colour): sInt;
 			Function EditItem(Index: sInt; NewCaption: AnsiString): Boolean;
 
-			Procedure SetSelection(Selection: sInt);
+			Procedure SetSelection(Index: sInt);
+			Procedure SetSelection(Letter: Char);
 			Procedure SelectPrevious();
 			Procedure SelectNext();
 
@@ -150,14 +151,25 @@ Begin
 	Result := True
 End;
 
-Procedure TMenu.SetSelection(Selection: sInt);
+Procedure TMenu.SetSelection(Index: sInt);
 Begin
-	If(Selection < 0) then
+	If(Index < 0) then
 		Self.Selected := 0
-	else if(Selection >= Self.Count) then
+	else if(Index >= Self.Count) then
 		Self.Selected := (Self.Count - 1)
 	else
-		Self.Selected := Selection
+		Self.Selected := Index
+End;
+
+Procedure TMenu.SetSelection(Letter: Char);
+Var
+	Idx: sInt;
+Begin
+	For Idx := 0 to (Self.Count - 1) do
+		If Letter = Self.Items[Idx].Letter then begin
+			Self.Selected := Idx;
+			Break
+		end
 End;
 
 Procedure TMenu.SelectPrevious();

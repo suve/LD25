@@ -1,6 +1,6 @@
 (*
  * colorful - simple 2D sideview shooter
- * Copyright (C) 2012-2024 suve (a.k.a. Artur Frenszek-Iwicki)
+ * Copyright (C) 2012-2026 suve (a.k.a. Artur Frenszek-Iwicki)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License, version 3,
@@ -39,7 +39,7 @@ uses
 
 
 Var
-	MenuChoice:Char;
+	MenuChoice, PreviousChoice: Char;
 
 Procedure LoadUpdate(Name:AnsiString;Perc:Double);
 Const
@@ -69,7 +69,7 @@ Begin
 	Rendering.FinishFrame()
 End;
 
-Procedure LoadConfig();
+Function LoadConfig(): Boolean;
 Begin
 	(*
 	 * Start by setting everything to default values, just in case
@@ -81,7 +81,7 @@ Begin
 		SDL_Log('Loading configuration file...', []);
 		If (LoadIni(INIVER_2_0)) then begin
 			SDL_Log('Configuration file loaded successfully.', []);
-			Exit()
+			Exit(True)
 		end else
 			SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, 'Failed to load configuration file!', [])
 	end else
@@ -92,7 +92,7 @@ Begin
 			SDL_Log('Loading legacy v1.x configuration file...', []);
 			If (LoadIni(INIVER_1_0)) then begin
 				SDL_Log('Legacy configuration file loaded successfully.', []);
-				Exit()
+				Exit(True)
 			end else
 				SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, 'Failed to load legacy configuration file!', [])
 		end else
@@ -100,7 +100,8 @@ Begin
 	{$ENDIF}
 
 	SDL_Log('Using default settings.', []);
-	Configfiles.DefaultSettings()
+	Configfiles.DefaultSettings();
+	Result := False
 End;
 
 Function OpenWindow(): Boolean;
@@ -174,7 +175,7 @@ Begin
 	Result := SDL_Init(SDL_INIT_VIDEO or SDL_INIT_EVENTS or SDL_INIT_TIMER) = 0
 End;
 
-Procedure Startup();
+Function Startup(): Char;
 Var
 	StartTime: TTimeStamp;
 	GM: TGameMode;
@@ -183,6 +184,9 @@ Var
 
 	ControllerCount: sInt;
 	ControllerInfo: Array[0..4] of TControllerInfo;
+
+	ConfigFound: Boolean;
+	SavegamesFound: Boolean;
 Begin
 	StartTime:=GetTimeStamp(); Randomize();
 
@@ -196,8 +200,13 @@ Begin
 	ConfigFiles.CopyOldSavegames();
 	{$ENDIF}
 
-	LoadConfig();
-	For GM:=Low(GM) to High(GM) do SaveExists[GM]:=IHasGame(GM);
+	ConfigFound := LoadConfig();
+
+	SavegamesFound := False;
+	For GM:=Low(GM) to High(GM) do begin
+		SaveExists[GM] := IHasGame(GM);
+		SavegamesFound := (SavegamesFound or SaveExists[GM])
+	end;
 
 	// Disable Floating Poing Exception checking while initializing the video stack.
 	// See: https://github.com/PascalGameDevelopment/SDL2-for-Pascal/issues/56
@@ -327,7 +336,21 @@ Begin
 		else
 			Toast.Show(TH_CONTROLLER_FOUND, ControllerInfo[0].Name);
 
-	SDL_Log('All done! Initialization finished in %ld ms.', [clong(TimeStampDiffMillis(StartTime, GetTimeStamp()))])
+	SDL_Log('All done! Initialization finished in %ld ms.', [clong(TimeStampDiffMillis(StartTime, GetTimeStamp()))]);
+	
+	(*
+	 * a) If a savegame exists, suggest to load the main menu with "Load Game" selected.
+	 * b) If a config file exists, suggest to load the main menu with "New Game" selected.
+	 * c) Otherwise, assume that the program was started for the first time;
+	 *    suggest starting with "Introduction" selected.
+	 *)
+	If SavegamesFound then
+		Result := 'L'
+	else
+	If ConfigFound then
+		Result := 'N'
+	else
+		Result := 'I'
 End;
 
 Procedure NewGame(Const GM:TGameMode);
@@ -409,9 +432,9 @@ begin
 		SDL_LogSetPriority(SDL_LOG_CATEGORY_APPLICATION, SDL_LOG_PRIORITY_DEBUG);
 	{$ENDIF}
 
-	Startup();
+	PreviousChoice := Startup();
 	Repeat
-		MenuChoice:=MainMenu();
+		MenuChoice:=MainMenu(PreviousChoice);
 		Case MenuChoice of
 			'I': ShowIntro();
 			'C': PlayGame();
@@ -445,6 +468,8 @@ begin
 		If (GameOn) and (GameMode <> GM_TUTORIAL) and (Given >= 8) then begin
 			GameOn:=False; ShowOutro()
 		end;
+		If (MenuChoice <> CHOICE_QUIT) and (MenuChoice <> CHOICE_BACK) and (MenuChoice <> CHOICE_NONE) then
+			PreviousChoice := MenuChoice;
 	Until (MenuChoice = 'Q') or (Shutdown);
 	QuitProg();
 {$IFDEF ANDROID}

@@ -1,6 +1,6 @@
 (*
  * colorful - simple 2D sideview shooter
- * Copyright (C) 2012-2024 suve (a.k.a. Artur Frenszek-Iwicki)
+ * Copyright (C) 2012-2026 suve (a.k.a. Artur Frenszek-Iwicki)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License, version 3,
@@ -20,7 +20,7 @@ Unit Menus.Main;
 
 Interface
 
-Function MainMenu():Char;
+Function MainMenu(InitialChoice: Char): Char;
 
 
 Implementation
@@ -30,7 +30,7 @@ Uses
 	Colours, ConfigFiles, Menus, Rendering, Shared, Timekeeping
 	{$IFDEF LD25_MOBILE}, TouchControls {$ENDIF};
 
-Function MainMenu():Char;
+Function MainMenu(InitialChoice: Char): Char;
 Var
 	GM: TGameMode;
 	IHasSaves: Boolean;
@@ -73,6 +73,7 @@ Begin
 	{$ENDIF}
 	Menu.AddItem('Q', 'QUIT', @MenuActiveColour);
 
+	Menu.SetSelection(InitialChoice);
 	{$IFDEF LD25_MOBILE}
 		TouchControls.SetVisibility(TCV_ONLY_BACK);
 	{$ENDIF}
