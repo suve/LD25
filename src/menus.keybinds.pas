@@ -1,6 +1,6 @@
 (*
  * colorful - simple 2D sideview shooter
- * Copyright (C) 2012-2024 suve (a.k.a. Artur Frenszek-Iwicki)
+ * Copyright (C) 2012-2026 suve (a.k.a. Artur Frenszek-Iwicki)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License, version 3,
@@ -106,6 +106,9 @@ Begin
 					NewBind[K]:=Ev.Key.Keysym.Sym;
 					Bound:=True
 				end
+			end else
+			If (Ev.Type_ = SDL_ControllerButtonDown) then begin
+				If (Ev.cButton.Button = SDL_CONTROLLER_BUTTON_BACK) then Exit()
 			end else
 			If (Ev.Type_ = SDL_ControllerDeviceAdded) or (Ev.Type_ = SDL_ControllerDeviceRemoved) then begin
 				Controllers.HandleDeviceEvent(@Ev)
