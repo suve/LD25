@@ -1,6 +1,6 @@
 (*
  * colorful - simple 2D sideview shooter
- * Copyright (C) 2012-2024 suve (a.k.a. Artur Frenszek-Iwicki)
+ * Copyright (C) 2012-2026 suve (a.k.a. Artur Frenszek-Iwicki)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License, version 3,
@@ -48,12 +48,16 @@ Var
 
 	Menu: TMenu;
 	Col: PSDL_Colour;
-	Choice: Char;
+	Choice, Suggestion: Char;
 	YPos: uInt;
 Begin
+	Suggestion := 'C';
 	If(Reason = GWSR_LOAD_GAME) then begin
 		Msg:='LOAD GAME';
-		For GM:=Low(GM) to High(GM) do Ok[GM]:=SaveExists[GM]
+		For GM:=Low(GM) to High(GM) do begin
+			If(SaveExists[GM]) then Suggestion := WorldName[GM][1];
+			Ok[GM]:=SaveExists[GM]
+		end;
 	end else begin
 		Msg:='NEW GAME';
 		For GM:=Low(GM) to High(GM) do Ok[GM]:=True
@@ -68,6 +72,7 @@ Begin
 			Col := @MenuInactiveColour;
 		Menu.AddItem(WorldName[GM][1], WorldName[GM], Col)
 	end;
+	Menu.SetSelection(Suggestion);
 
 	Result := CHOICE_NONE;
 	While (Result = CHOICE_NONE) do begin
