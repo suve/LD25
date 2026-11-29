@@ -1,6 +1,6 @@
 (*
  * colorful - simple 2D sideview shooter
- * Copyright (C) 2017-2024 suve (a.k.a. Artur Frenszek-Iwicki)
+ * Copyright (C) 2017-2026 suve (a.k.a. Artur Frenszek-Iwicki)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License, version 3,
@@ -62,6 +62,7 @@ Var
 	XPos, YPos: sInt;
 	{$IFNDEF LD25_MOBILE} Offset: uInt; {$ENDIF}
 	GitHubRect, LiberaPayRect: TSDL_Rect;
+	SelectLP: Boolean;
 	BackToMenu: Boolean;
 Begin
 	Font^.Scale := 2;
@@ -73,6 +74,7 @@ Begin
 		XPos := RESOL_W div 2;
 	{$ENDIF}
 
+	SelectLP := False;
 	BackToMenu := False;
 	Repeat
 		Rendering.BeginFrame();
@@ -107,13 +109,19 @@ Begin
 			PrintText(LiberapayLink, Font, (RESOL_W div 2), YPos, ALIGN_CENTRE, ALIGN_TOP, @MenuActiveColour);
 		{$ENDIF}
 
+		// TODO: Calculate this in a less confusing way
+		GitHubRect.H += (Font^.CharH * 3) div 2;
+		LiberaPayRect.H += (Font^.CharH * 3) div 2;
+
+		If SelectLP then
+			Menus.DrawSelection(@LiberaPayRect, @MenuActiveColour)
+		else
+			Menus.DrawSelection(@GitHubRect, @MenuActiveColour);
+
 		Rendering.FinishFrame();
 
 		AdvanceTime();
 		UpdateMenuColours();
-
-		GitHubRect.H += (Font^.CharH * 3) div 2;
-		LiberaPayRect.H += (Font^.CharH * 3) div 2;
 
 		While (SDL_PollEvent(@Ev)>0) do begin
 			If (Ev.Type_ = SDL_QuitEv) then begin
@@ -123,6 +131,16 @@ Begin
 				If ((Ev.Key.Keysym.Sym = SDLK_Escape) or (Ev.Key.Keysym.Sym = SDLK_AC_BACK)) then
 					BackToMenu := True
 				else
+				If (Ev.Key.Keysym.Sym = SDLK_UP) or (Ev.Key.Keysym.Sym = SDLK_DOWN) then
+					SelectLP := (Not SelectLP)
+				else
+				If (Ev.Key.Keysym.Sym = SDLK_RETURN) then begin
+					If (SelectLP) then
+						SDL_OpenUrl(LiberapayURL)
+					else
+						SDL_OpenUrl(GitHubURL);
+					BackToMenu := True
+				end else
 				If (Ev.Key.Keysym.Sym = SDLK_G) then begin
 					SDL_OpenUrl(GitHubURL);
 					BackToMenu := True
@@ -131,6 +149,21 @@ Begin
 					SDL_OpenUrl(LiberapayURL);
 					BackToMenu := True
 				end
+			end else
+			If (Ev.Type_ = SDL_ControllerButtonDown) then begin
+				If (Ev.cButton.Button = SDL_CONTROLLER_BUTTON_DPAD_UP) or (Ev.cButton.Button = SDL_CONTROLLER_BUTTON_DPAD_DOWN) then
+					SelectLP := (Not SelectLP)
+				else
+				If (Ev.cButton.Button = SDL_CONTROLLER_BUTTON_START) then begin
+					If (SelectLP) then
+						SDL_OpenUrl(LiberapayURL)
+					else
+						SDL_OpenUrl(GitHubURL);
+					BackToMenu := True
+				end else
+				If (Ev.cButton.Button = SDL_CONTROLLER_BUTTON_BACK) then
+					BackToMenu := True
+				else
 			end else
 			If (Ev.Type_ = SDL_MouseButtonDown) then begin
 				{$IFDEF LD25_MOBILE} TranslateMouseEventCoords(@Ev); {$ENDIF}
