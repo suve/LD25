@@ -1,6 +1,6 @@
 (*
  * colorful - simple 2D sideview shooter
- * Copyright (C) 2024 suve (a.k.a. Artur Frenszek-Iwicki)
+ * Copyright (C) 2024-2026 suve (a.k.a. Artur Frenszek-Iwicki)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License, version 3,
@@ -285,6 +285,14 @@ Type
 		AT_MOVEMENT
 	);
 
+	TSelection = (
+		SEL_DEAD_ZONE,
+		SEL_RUMBLE,
+		SEL_MOVEMENT,
+		SEL_SHOOT_LEFT,
+		SEL_SHOOT_RIGHT
+	);
+
 Procedure ConfigureGamepad();
 Const
 	LABEL_DEAD_ZONE = {$IFNDEF LD25_MOBILE} 'D - ' + {$ENDIF} 'DEAD ZONE';
@@ -313,6 +321,7 @@ Var
 	AssignTextColour: PSDL_Colour;
 	DeadZoneStr, LeftStr, RightStr: AnsiString;
 	LeftHighlight, RightHighlight: THighlightID;
+	Selection: TSelection;
 
 	Procedure ChangeDeadZone();
 	Var
@@ -452,6 +461,38 @@ Var
 		end
 	End;
 
+	Procedure SelectPrevious();
+	Begin
+		If (Selection = Low(TSelection)) then
+			Selection := High(TSelection)
+		else
+			Selection := TSelection(Ord(Selection) - 1)
+	End;
+
+	Procedure SelectNext();
+	Begin
+		If (Selection = High(TSelection)) then
+			Selection := Low(TSelection)
+		else
+			Selection := TSelection(Ord(Selection) + 1)
+	End;
+
+	Procedure SelectionActivate();
+	Begin
+		Case Selection of
+			SEL_DEAD_ZONE:
+				ChangeDeadZone();
+			SEL_RUMBLE:
+				ToggleRumble();
+			SEL_MOVEMENT:
+				If(ControllerCount > 0) then AssignTo := AT_MOVEMENT;
+			SEL_SHOOT_LEFT:
+				If(ControllerCount > 0) then AssignTo := AT_SHOOT_LEFT;
+			SEL_SHOOT_RIGHT:
+				If(ControllerCount > 0) then AssignTo := AT_SHOOT_RIGHT;
+		end
+	End;
+
 Const
 	BLINK_PERIOD = 575;
 
@@ -493,9 +534,9 @@ Begin
 		OptionLabelX := SETTINGS_X - (GetTextWidth(LABEL_SHT_RI, Font) div 2);
 	{$ENDIF}
 
-	DeadRect.X := (RESOL_W div 4) + HORIZ_OFFSET;
-	DeadRect.W := (RESOL_W div 2);
-	DeadRect.H := (Font^.CharH * 2) + OptionInnerMargin;
+	DeadRect.X := SETTINGS_X - (RESOL_W div 6);
+	DeadRect.W := (RESOL_W div 3);
+	DeadRect.H := Font^.CharH + OptionInnerMargin;
 	RumbleRect := DeadRect;
 	MovementRect := DeadRect;
 	LeftRect := DeadRect;
@@ -587,6 +628,19 @@ Begin
 			For Idx := 0 to 3 do
 				RenderHighlight(THighlightID(Ord(MOVEMENT_HIGHLIGHT[PadMovementMode]) + Idx), @PadRect, @LimeColour);
 
+		Case Selection of
+			SEL_DEAD_ZONE:
+				Menus.DrawSelection(@DeadRect, @MenuActiveColour);
+			SEL_RUMBLE:
+				Menus.DrawSelection(@RumbleRect, @MenuActiveColour);
+			SEL_MOVEMENT:
+				Menus.DrawSelection(@MovementRect, AssignTextColour);
+			SEL_SHOOT_LEFT:
+				Menus.DrawSelection(@LeftRect, AssignTextColour);
+			SEL_SHOOT_RIGHT:
+				Menus.DrawSelection(@RightRect, AssignTextColour);
+		end;
+
 		Rendering.FinishFrame();
 
 		AdvanceTime();
@@ -599,6 +653,15 @@ Begin
 			If (Ev.Type_ = SDL_KeyDown) then begin
 				If ((Ev.Key.Keysym.Sym = SDLK_Escape) or (Ev.Key.Keysym.Sym = SDLK_AC_BACK)) then begin
 					If(AssignTo <> AT_NONE) then AssignTo := AT_NONE else Exit()
+				end else
+				If (Ev.Key.Keysym.Sym = SDLK_UP) then begin
+					SelectPrevious()
+				end else
+				If (Ev.Key.Keysym.Sym = SDLK_DOWN) then begin
+					SelectNext()
+				end else
+				If (Ev.Key.Keysym.Sym = SDLK_UP) then begin
+					SelectionActivate
 				end else
 				If (Ev.Key.Keysym.Sym = SDLK_D) then begin
 					ChangeDeadZone()
@@ -615,6 +678,29 @@ Begin
 				If (Ev.Key.Keysym.Sym = SDLK_R) then begin
 					If(ControllerCount > 0) then AssignTo := AT_SHOOT_RIGHT
 				end else
+			end else
+			If (Ev.Type_ = SDL_ControllerButtonDown) then begin
+				Controllers.SetLastUsedID(Ev.cButton.Which);
+
+				If (Ev.cButton.Button = SDL_CONTROLLER_BUTTON_BACK) then begin
+					If(AssignTo <> AT_NONE) then AssignTo := AT_NONE else Exit()
+				end else
+				If (AssignTo = AT_NONE) then begin
+					If (Ev.cButton.Button = SDL_CONTROLLER_BUTTON_DPAD_UP) then begin
+						SelectPrevious()
+					end else
+					If (Ev.cButton.Button = SDL_CONTROLLER_BUTTON_DPAD_DOWN) then begin
+						SelectNext()
+					end else
+					If (Ev.cButton.Button = SDL_CONTROLLER_BUTTON_START) then begin
+						SelectionActivate
+					end else
+				end else
+					MaybeAssignButton(@Ev)
+			end else
+			If (Ev.Type_ = SDL_ControllerAxisMotion) then begin
+				Controllers.SetLastUsedID(Ev.cAxis.Which);
+				MaybeAssignAxis(@Ev)
 			end else
 			If (Ev.Type_ = SDL_MouseButtonDown) then begin
 				{$IFDEF LD25_MOBILE} TranslateMouseEventCoords(@Ev); {$ENDIF}
@@ -633,14 +719,6 @@ Begin
 				If(MouseInRect(RightRect)) then begin
 					If(ControllerCount > 0) then AssignTo := AT_SHOOT_RIGHT
 				end else
-			end else
-			If (Ev.Type_ = SDL_ControllerAxisMotion) then begin
-				Controllers.SetLastUsedID(Ev.cAxis.Which);
-				MaybeAssignAxis(@Ev)
-			end else
-			If (Ev.Type_ = SDL_ControllerButtonUp) then begin
-				Controllers.SetLastUsedID(Ev.cButton.Which);
-				MaybeAssignButton(@Ev)
 			end else
 			If (Ev.Type_ = SDL_ControllerDeviceAdded) or (Ev.Type_ = SDL_ControllerDeviceRemoved) then begin
 				Controllers.HandleDeviceEvent(@Ev);
