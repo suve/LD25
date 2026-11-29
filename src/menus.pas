@@ -75,6 +75,7 @@ Type
 	end;
 
 Procedure DrawTitle();
+Procedure DrawSelection(Rect: PSDL_Rect; Colour: PSDL_Colour);
 
 // FIXME: This should take the event as a parameter,
 //        instead of implicitly using Shared.Ev
@@ -210,8 +211,8 @@ End;
 Procedure TMenu.Draw();
 Var
 	Idx: sInt;
-	XPos, YPos, RowHeight, RowWidth: uInt;
-	x1, y1, x2, y2: sInt;
+	XPos, YPos, RowHeight: uInt;
+	SelRect: TSDL_Rect;
 Begin
 	If (Self.OffsetsAreDirty) then Self.RecalculateOffsets();
 
@@ -230,15 +231,11 @@ Begin
 		Fonts.PrintText(Self.Items[Idx].Caption, Assets.Font, XPos, YPos, ALIGN_LEFT, ALIGN_TOP, Self.Items[Idx].Colour);
 
 		If (Idx = Self.Selected) then begin
-			RowWidth := Fonts.GetTextWidth(Self.Items[Idx].Caption, Assets.Font);
-			x1 := XPos - 4;
-			x2 := XPos + (RowWidth - 1) + 4;
-			y1 := YPos - 2;
-			y2 := YPos + (RowHeight - 1) + 2;
-
-			SDL_SetRenderDrawColor(Renderer, Self.Items[Idx].Colour^.R, Self.Items[Idx].Colour^.G, Self.Items[Idx].Colour^.B, 255);
-			SDL_RenderDrawLine(Renderer, x1, y1, x2, y1);
-			SDL_RenderDrawLine(Renderer, x1, y2, x2, y2)
+			SelRect.X := XPos;
+			SelRect.Y := YPos;
+			SelRect.W := Self.Items[Idx].Width;
+			SelRect.H := RowHeight;
+			DrawSelection(@SelRect, Self.Items[Idx].Colour)
 		end;
 
 		YPos += Self.VertSpacing + RowHeight
@@ -363,6 +360,24 @@ Begin
 
 	Font^.Scale := 1;
 	PrintText(VersionText, Assets.Font, (RESOL_W div 2), 82, ALIGN_CENTRE, ALIGN_MIDDLE, @WhiteColour)
+End;
+
+Procedure DrawSelection(Rect: PSDL_Rect; Colour: PSDL_Colour);
+Const
+	Xoffset = 4;
+	Yoffset = 2;
+Var
+	x1, x2, y1, y2: sInt;
+Begin
+	x1 := Rect^.X - Xoffset;
+	x2 := Rect^.X + Rect^.W + Xoffset - 1;
+	y1 := Rect^.Y - Yoffset;
+	y2 := Rect^.Y + Rect^.H + Yoffset - 1;
+
+	If (Colour <> NIL) then SDL_SetRenderDrawColor(Renderer, Colour^.R, Colour^.G, Colour^.B, 255);
+
+	SDL_RenderDrawLine(Renderer, x1, y1, x2, y1);
+	SDL_RenderDrawLine(Renderer, x1, y2, x2, y2)
 End;
 
 Function MouseInRect(Const Rect: TSDL_Rect):Boolean; Inline;
