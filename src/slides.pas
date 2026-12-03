@@ -1,6 +1,6 @@
 (*
  * colorful - simple 2D sideview shooter
- * Copyright (C) 2012-2024 suve (a.k.a. Artur Frenszek-Iwicki)
+ * Copyright (C) 2012-2026 suve (a.k.a. Artur Frenszek-Iwicki)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License, version 3,
@@ -117,6 +117,16 @@ Begin
 					Action := ACT_NEXT;
 				SDLK_LEFT:
 					Action := ACT_PREV;
+			end else
+			If (Ev.Type_ = SDL_ControllerButtonDown) then begin
+				Case Ev.cButton.Button of
+					SDL_CONTROLLER_BUTTON_BACK:
+						Action := ACT_QUIT;
+					SDL_CONTROLLER_BUTTON_DPAD_LEFT, SDL_CONTROLLER_BUTTON_START:
+						Action := ACT_PREV;
+					SDL_CONTROLLER_BUTTON_DPAD_RIGHT:
+						Action := ACT_NEXT;
+				end;
 			end else
 			If (Ev.Type_ = SDL_ControllerDeviceAdded) or (Ev.Type_ = SDL_ControllerDeviceRemoved) then begin
 				Controllers.HandleDeviceEvent(@Ev)
