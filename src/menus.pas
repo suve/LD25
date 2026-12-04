@@ -33,7 +33,6 @@ Type
 	TMenu = object
 		Private Type
 			TMenuItem = record
-				Key: TSDL_KeyCode;
 				Letter: Char;
 				Caption: AnsiString;
 				Colour: PSDL_Colour;
@@ -45,7 +44,6 @@ Type
 			Selected: sInt;
 
 			FontScale: uInt;
-			MaxTextWidth: uInt;
 			VertPos, VertSpacing: uInt;
 
 			OffsetsAreDirty: Boolean;
@@ -103,7 +101,7 @@ End;
 
 Procedure TMenu.SetItemCaption(Index: sInt; Caption: AnsiString);
 Begin
-	Self.Items[Index].Caption := {$IFNDEF LD25_MOBILE} Self.Items[Index].Letter + ' - ' + {$ENDIF} Caption;
+	Self.Items[Index].Caption := Caption;
 	Self.Items[Index].Width := (Fonts.GetTextWidth(Self.Items[Index].Caption, Assets.Font) * Self.FontScale) div Assets.Font^.Scale
 End;
 
@@ -112,17 +110,10 @@ Begin
 	Result := Self.Count;
 	If (Self.Count = Length(Self.Items)) then SetLength(Self.Items, Self.Count+1);
 
-	// Quite a dirty hack, but eh, good enough
-	If (Ord(Letter) >= Ord('A')) then
-		Self.Items[Self.Count].Key := SDLK_A + Ord(Letter) - Ord('A')
-	else
-		Self.Items[Self.Count].Key := SDLK_0 + Ord(Letter) - Ord('0');
-
 	Self.Items[Self.Count].Letter := Letter;
 	Self.Items[Self.Count].Colour := Colour;
 	SetItemCaption(Self.Count, Caption);
 
-	If(Self.Items[Self.Count].Width > Self.MaxTextWidth) then Self.MaxTextWidth := Self.Items[Self.Count].Width;
 	Self.OffsetsAreDirty := True;
 	Self.Count += 1
 End;
@@ -135,20 +126,6 @@ Begin
 
 	OldWidth := Self.Items[Index].Width;
 	SetItemCaption(Index, NewCaption);
-
-	// If this was the longest caption, we need to update the MaxTextWidth field.
-	If (OldWidth = Self.MaxTextWidth) then begin
-		If (Self.Items[Index].Width >= OldWidth) then begin
-			// New caption is longer - just overwrite the old value
-			Self.MaxTextWidth := Self.Items[Index].Width
-		end else begin
-			// New caption is shorter - need to determine which existing caption is now the longest
-			Self.MaxTextWidth := 0;
-			For Index := 0 to (Self.Count - 1) do
-				If (Self.Items[Index].Width > Self.MaxTextWidth) then
-					Self.MaxTextWidth := Self.Items[Index].Width
-		end
-	end;
 	Result := True
 End;
 
@@ -194,7 +171,6 @@ Begin
 
 	For Idx := 0 to (Self.Count - 1) do
 		Self.Items[Idx].Width := (Self.Items[Idx].Width div Self.FontScale) * Scale;
-	Self.MaxTextWidth := (Self.MaxTextWidth div Self.FontScale) * Scale;
 
 	Self.FontScale := Scale;
 	Self.OffsetsAreDirty := True
@@ -216,17 +192,12 @@ Var
 Begin
 	If (Self.OffsetsAreDirty) then Self.RecalculateOffsets();
 
-	{$IFNDEF LD25_MOBILE}
-	XPos := (RESOL_W - Self.MaxTextWidth) div 2;
-	{$ENDIF}
 	YPos := Self.VertPos + Self.VertSpacing;
 	RowHeight := Assets.Font^.CharH * Self.FontScale;
 
 	Font^.Scale := Self.FontScale;
 	For Idx := 0 to (Self.Count - 1) do begin
-		{$IFDEF LD25_MOBILE}
 		XPos := (RESOL_W - Self.Items[Idx].Width) div 2;
-		{$ENDIF}
 
 		Fonts.PrintText(Self.Items[Idx].Caption, Assets.Font, XPos, YPos, ALIGN_LEFT, ALIGN_TOP, Self.Items[Idx].Colour);
 
@@ -259,13 +230,8 @@ Begin
 End;
 
 Function TMenu.ProcessKeyboardEvent(ev: PSDL_Event): Char;
-Var
-	Idx: sInt;
 Begin
-	For Idx := 0 to (Self.Count - 1) do
-		If(Ev^.Key.Keysym.Sym = Self.Items[Idx].Key) then Exit(Self.Items[Idx].Letter);
-
-	If (Ev^.Key.Keysym.Sym = SDLK_Return) then
+	If (Ev^.Key.Keysym.Sym = SDLK_Return) or (Ev^.Key.Keysym.Sym = SDLK_Space) then
 		Result := Self.Items[Self.Selected].Letter
 	else if (Ev^.Key.Keysym.Sym = SDLK_Escape) or (Ev^.Key.Keysym.Sym = SDLK_AC_Back) then
 		Result := CHOICE_BACK
@@ -336,7 +302,6 @@ Begin
 	Self.Count := 0;
 	Self.Selected := 0;
 	Self.FontScale := 1;
-	Self.MaxTextWidth := 0;
 	Self.VertPos := TitleGfx^.H;
 	Self.OffsetsAreDirty := True
 End;
