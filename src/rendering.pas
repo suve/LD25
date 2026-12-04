@@ -1,6 +1,6 @@
 (*
  * colorful - simple 2D sideview shooter
- * Copyright (C) 2012-2024 suve (a.k.a. Artur Frenszek Iwicki)
+ * Copyright (C) 2012-2026 suve (a.k.a. Artur Frenszek Iwicki)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License, version 3,
@@ -40,16 +40,9 @@ Var
 	Wnd_W, Wnd_H: uInt;
 	Wnd_F : Boolean;
 
-	{$IFDEF LD25_MOBILE}
-	SwapTouchControls: Boolean;
-	{$ENDIF}
-
 Procedure HandleWindowResizedEvent(Ev: PSDL_Event);
 
-{$IFDEF LD25_MOBILE}
 Procedure TranslateMouseEventCoords(Ev: PSDL_Event);
-Procedure WindowCoordsToGameCoords(Const WindowX, WindowY: sInt; Out GameX, GameY: sInt);
-{$ENDIF}
 
 Function GetWindowInfo(): AnsiString;
 Function GetRendererInfo(): AnsiString;
@@ -62,14 +55,10 @@ Procedure FinishFrame();
 Implementation
 Uses
 	ctypes,
-	{$IFDEF LD25_MOBILE} TouchControls, {$ENDIF}
-	Shared, Toast;
+	TouchControls, Shared, Toast;
 
 Var
 	WindowTex: PSDL_Texture;
-
-{$IFDEF LD25_MOBILE}
-Var
 	GameArea: TSDL_Rect;
 
 Const
@@ -111,7 +100,7 @@ Begin
 	SlideRight := SlideLeft;
 	SlideRight.X := Wnd_W - SlideRight.W - HorizontalOffset;
 
-	If(Not SwapTouchControls) then begin
+	If(TouchControls.GetState() = TCS_RIGHT_HANDED) then begin
 		DPad.X := HorizontalOffset;
 		GameArea.X := DPad.X + DPad.W + HorizontalOffset;
 		ShootBtns.X := Wnd_W - ShootBtns.W - HorizontalOffset;
@@ -159,7 +148,7 @@ Begin
 	SlideRight := SlideLeft;
 	SlideRight.X := Wnd_W - SlideRight.W - HorizontalOffset;
 
-	If(Not SwapTouchControls) then begin
+	If(TouchControls.GetState() = TCS_RIGHT_HANDED) then begin
 		DPad.X := HorizontalOffset;
 		ShootBtns.X := Wnd_W - ShootBtns.W - HorizontalOffset;
 		BackBtn.X := 0
@@ -237,7 +226,7 @@ Begin
 	 * This is the value we put in the Overlap variable.
 	 *)
 	Overlap := Trunc( ((DPad.W + DPad.H) / 2.0) / (2.0 * (SQRT_TWO + 2.0)) );
-	If(Not SwapTouchControls) then begin
+	If(TouchControls.GetState() = TCS_RIGHT_HANDED) then begin
 		DPad.X := HorizontalOffset;
 		GameArea.X := DPad.X + DPad.W + HorizontalOffset - Overlap;
 		ShootBtns.X := Wnd_W - ShootBtns.W - (Wnd_H - ShootBtns.Y - ShootBtns.H);
@@ -312,7 +301,6 @@ Begin
 	TouchControls.SetGoBackButtonPosition(BackBtn);
 	TouchControls.SetSlideButtonsPosition(SlideLeft, SlideRight)
 End;
-{$ENDIF}
 
 Procedure HandleWindowResizedEvent(Ev: PSDL_Event);
 Var
@@ -327,27 +315,16 @@ Begin
 		Wnd_H := wh
 	end;
 
-	{$IFDEF LD25_MOBILE}
-		PositionTouchControls()
-	{$ENDIF}
+	If(TouchControls.GetState() <> TCS_DISABLED) then PositionTouchControls()
 End;
 
-{$IFDEF LD25_MOBILE}
 Procedure TranslateMouseEventCoords(Ev: PSDL_Event);
-Var
-	GameX, GameY: sInt;
 Begin
-	WindowCoordsToGameCoords(Ev^.Button.X, Ev^.Button.Y, GameX, GameY);
-	Ev^.Button.X := GameX;
-	Ev^.Button.Y := GameY
+	If(TouchControls.GetState() <> TCS_DISABLED) then begin
+		Ev^.Button.X := ((Ev^.Button.X - GameArea.X) * RESOL_W) div GameArea.W;
+		Ev^.Button.Y := ((Ev^.Button.Y - GameArea.Y) * RESOL_H) div GameArea.H
+	end
 End;
-
-Procedure WindowCoordsToGameCoords(Const WindowX, WindowY: sInt; Out GameX, GameY: sInt);
-Begin
-	GameX := ((WindowX - GameArea.X) * RESOL_W) div GameArea.W;
-	GameY := ((WindowY - GameArea.Y) * RESOL_H) div GameArea.H
-End;
-{$ENDIF}
 
 Function GetWindowInfo(): AnsiString;
 Var
@@ -422,9 +399,7 @@ Begin
 	WindowTex := SDL_GetRenderTarget(Renderer);
 	SDL_SetRenderTarget(Renderer, Display);
 
-	{$IFDEF LD25_MOBILE}
-	SDL_RenderSetLogicalSize(Renderer, RESOL_W, RESOL_H);
-	{$ENDIF}
+	If(TouchControls.GetState() <> TCS_DISABLED) then SDL_RenderSetLogicalSize(Renderer, RESOL_W, RESOL_H);
 
 	SDL_SetRenderDrawBlendMode(Renderer, SDL_BLENDMODE_BLEND);
 	SDL_SetRenderDrawColor(Renderer, 0, 0, 0, 255);
@@ -432,25 +407,27 @@ Begin
 End;
 
 Procedure FinishFrame();
+Var
+	TouchyTouchy: Boolean;
 Begin
+	TouchyTouchy := (TouchControls.GetState() <> TCS_DISABLED);
+
 	// This really, really stinks
 	Toast.Render();
 
 	SDL_SetRenderTarget(Renderer, WindowTex);
-	{$IFDEF LD25_MOBILE}
-	SDL_RenderSetLogicalSize(Renderer, Wnd_W, Wnd_H);
-	{$ENDIF}
+	If(TouchyTouchy) then SDL_RenderSetLogicalSize(Renderer, Wnd_W, Wnd_H);
 
 	SDL_SetRenderDrawBlendMode(Renderer, SDL_BLENDMODE_BLEND);
 	SDL_SetRenderDrawColor(Renderer, 0, 0, 0, 255);
 	SDL_RenderClear(Renderer);
 
-	{$IFDEF LD25_MOBILE}
+	If(TouchyTouchy) then begin
 		SDL_RenderCopy(Renderer, Display, NIL, @GameArea);
 		TouchControls.Draw();
-	{$ELSE}
+	end else
 		SDL_RenderCopy(Renderer, Display, NIL, NIL);
-	{$ENDIF}
+
 	SDL_RenderPresent(Renderer);
 End;
 

@@ -84,9 +84,8 @@ Function MouseInRect(Const Rect: TSDL_Rect):Boolean; Inline;
 Implementation
 
 Uses
-	Assets, Colours, Controllers, Fonts, Images, MathUtils, Rendering, Shared
-	{$IFDEF LD25_MOBILE}, TouchControls {$ENDIF}
-;
+	Assets, Colours, Controllers, Fonts, Images, MathUtils, Rendering, Shared,
+	TouchControls;
 
 Procedure TMenu.RecalculateOffsets();
 Var
@@ -277,15 +276,13 @@ Begin
 	If (Ev^.Type_ = SDL_KeyDown) then Exit(Self.ProcessKeyboardEvent(ev));
 	If (Ev^.Type_ = SDL_ControllerButtonDown) then Exit(Self.ProcessControllerButtonEvent(ev));
 	If (Ev^.Type_ = SDL_MouseButtonDown) then begin
-		{$IFDEF LD25_MOBILE} TranslateMouseEventCoords(ev); {$ENDIF}
+		TranslateMouseEventCoords(ev);
 		Exit(Self.ProcessMouseEvent(ev))
 	end;
 
-	{$IFDEF LD25_MOBILE}
 	If (Ev^.Type_ = SDL_FingerUp) or (Ev^.Type_ = SDL_FingerDown) or (Ev^.Type_ = SDL_FingerMotion) then begin
 		TouchControls.HandleEvent(Ev)
 	end else
-	{$ENDIF}
 	If (Ev^.Type_ = SDL_ControllerDeviceAdded) or (Ev^.Type_ = SDL_ControllerDeviceRemoved) then begin
 		Controllers.HandleDeviceEvent(Ev)
 	end else

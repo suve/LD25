@@ -1,6 +1,6 @@
 (*
  * colorful - simple 2D sideview shooter
- * Copyright (C) 2012-2024 suve (a.k.a. Artur Frenszek-Iwicki)
+ * Copyright (C) 2012-2026 suve (a.k.a. Artur Frenszek-Iwicki)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License, version 3,
@@ -47,10 +47,7 @@ Var
 	SlideOut : Array[0..SLIDES_OUT-1] of PImage;
 
 	GamepadGfx, GamepadButtonsGfx: PImage;
-
-	{$IFDEF LD25_MOBILE}
 	TouchControlsGfx: PImage;
-	{$ENDIF}
 
 	{$IFNDEF ANDOID}
 	ToastGfx: PImage;
@@ -215,10 +212,7 @@ Begin
 
 	RegisterImage('gfx/gamepad.png', @GamepadGfx, @COLOUR_LIME);
 	RegisterImage('gfx/gamepad-buttons.png', @GamepadButtonsGfx, @COLOUR_LIME);
-
-	{$IFDEF LD25_MOBILE}
 	RegisterImage('gfx/touch-controls.png', @TouchControlsGfx, @COLOUR_LIME);
-	{$ENDIF}
 
 	{$IFNDEF ANDROID}
 	RegisterImage('gfx/toasts.png', @ToastGfx, @COLOUR_LIME);

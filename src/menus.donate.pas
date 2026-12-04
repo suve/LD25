@@ -27,8 +27,8 @@ Implementation
 
 Uses
 	SDL2,
-	Assets, Controllers, Colours, Fonts, Menus, Rendering, Shared, Timekeeping
-	{$IFDEF LD25_MOBILE}, TouchControls {$ENDIF};
+	Assets, Controllers, Colours, Fonts, Menus, Rendering, Shared, Timekeeping,
+	TouchControls;
 
 Procedure PrintMenuText(Const Text:AnsiString; Const X, Y:sInt; Const AlignX: THorizontalAlign; Const Colour: PSDL_Colour; Out Rect: TSDL_Rect);
 Var
@@ -142,7 +142,7 @@ Begin
 				else
 			end else
 			If (Ev.Type_ = SDL_MouseButtonDown) then begin
-				{$IFDEF LD25_MOBILE} TranslateMouseEventCoords(@Ev); {$ENDIF}
+				TranslateMouseEventCoords(@Ev);
 				If(MouseInRect(GitHubRect)) then begin
 					SDL_OpenUrl(GitHubURL);
 					BackToMenu := True
@@ -152,11 +152,9 @@ Begin
 					BackToMenu := True
 				end
 			end else
-			{$IFDEF LD25_MOBILE}
 			If (Ev.Type_ = SDL_FingerUp) or (Ev.Type_ = SDL_FingerDown) or (Ev.Type_ = SDL_FingerMotion) then begin
 				TouchControls.HandleEvent(@Ev)
 			end else
-			{$ENDIF}
 			If (Ev.Type_ = SDL_ControllerDeviceAdded) or (Ev.Type_ = SDL_ControllerDeviceRemoved) then begin
 				Controllers.HandleDeviceEvent(@Ev)
 			end else

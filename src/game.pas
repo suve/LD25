@@ -28,9 +28,9 @@ Function PlayGame():Boolean;
 Implementation
 Uses
 	SDL2,
-	{$IFDEF LD25_MOBILE} ctypes, TouchControls, {$ENDIF}
 	Assets, Colours, ConfigFiles, Controllers, Entities, FloatingText, Fonts,
-	Images, MathUtils, Rendering, Rooms, Shared, Sprites, Stats, Timekeeping;
+	Images, MathUtils, Rendering, Rooms, Shared, Sprites, Stats, Timekeeping,
+	TouchControls;
 
 Type
 	TRoomChange = (
@@ -238,11 +238,9 @@ Begin
 		If (Ev.Type_ = SDL_JoyBatteryUpdated) then begin
 			Controllers.HandleBatteryEvent(@Ev)
 		end else
-		{$IFDEF LD25_MOBILE}
 		If (Ev.Type_ = SDL_FingerUp) or (Ev.Type_ = SDL_FingerDown) or (Ev.Type_ = SDL_FingerMotion) then begin
 			TouchControls.HandleEvent(@Ev)
 		end else
-		{$ENDIF}
 		If (Ev.Type_ = SDL_WindowEvent) then begin
 			If (Ev.Window.Event = SDL_WINDOWEVENT_RESIZED) then begin
 				HandleWindowResizedEvent(@Ev);
@@ -1016,7 +1014,7 @@ Begin
 	SDL_ShowCursor(0);
 	
 	For pk := Low(TPlayerKey) to High(TPlayerKey) do Key[pk]:=False;
-	{$IFDEF LD25_MOBILE} TouchControls.SetVisibility(TCV_GAME); {$ENDIF}
+	TouchControls.SetVisibility(TCV_GAME);
 	
 	RoomChange:=RCHANGE_NONE;
 	RoomDistanceTravelled := 0.0;
@@ -1057,7 +1055,7 @@ Begin
 
 	TransferRoomDistanceTravelled();
 
-	{$IFDEF LD25_MOBILE} TouchControls.SetVisibility(TCV_NONE); {$ENDIF}
+	TouchControls.SetVisibility(TCV_NONE);
 
 	SetAllowScreensaver(True);
 	SDL_ShowCursor(1);

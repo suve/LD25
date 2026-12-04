@@ -1,6 +1,6 @@
 (*
  * colorful - simple 2D sideview shooter
- * Copyright (C) 2022-2024 suve (a.k.a. Artur Frenszek Iwicki)
+ * Copyright (C) 2022-2026 suve (a.k.a. Artur Frenszek Iwicki)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License, version 3,
@@ -24,7 +24,13 @@ Uses
 	SDL2;
 
 Type
-	TouchControlVisibility = (
+	TTouchControlState = (
+		TCS_DISABLED,
+		TCS_RIGHT_HANDED,
+		TCS_LEFT_HANDED
+	);
+
+	TTouchControlVisibility = (
 		// Completely hidden
 		TCV_NONE,
 	 	// Show only the "back" button
@@ -45,7 +51,10 @@ Procedure SetShootButtonsPosition(NewPos: TSDL_Rect);
 Procedure SetGoBackButtonPosition(NewPos: TSDL_Rect);
 Procedure SetSlideButtonsPosition(LeftPos, RightPos: TSDL_Rect);
 
-Procedure SetVisibility(NewValue: TouchControlVisibility);
+Function GetState(): TTouchControlState;
+Procedure SetState(NewValue: TTouchControlState);
+
+Procedure SetVisibility(NewValue: TTouchControlVisibility);
 
 
 Implementation
@@ -82,7 +91,8 @@ Type
 	end;
 
 Var
-	Visibility: TouchControlVisibility;
+	State: TTouchControlState;
+	Visibility: TTouchControlVisibility;
 
 	// Note: the "position" field in these records is used purely for rendering.
 	MovementButton: Array[0..7] of TButtonProps;
@@ -774,7 +784,27 @@ Begin
 	SlideRightButton.Touched := False
 End;
 
-Procedure SetVisibility(NewValue: TouchControlVisibility);
+Function GetState(): TTouchControlState;
+Begin
+	Result := State
+End;
+
+Procedure SetState(NewValue: TTouchControlState);
+Var
+	Idx: uInt;
+Begin
+	State := NewValue;
+	If (State = TCS_DISABLED) then begin
+		GoBackButton.Touched := False;
+		SlideLeftButton.Touched := False;
+		SlideRightButton.Touched := False;
+		ShootLeftButton.Touched := False;
+		ShootRightButton.Touched := False;
+		For Idx := 0 to 7 do MovementButton[Idx].Touched := False
+	end
+End;
+
+Procedure SetVisibility(NewValue: TTouchControlVisibility);
 Var
 	Idx: uInt;
 Begin

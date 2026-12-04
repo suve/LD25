@@ -27,15 +27,11 @@ uses
 	SDL2, SDL2_image, SDL2_mixer,
 	Assets, Colours, ConfigFiles, Controllers, FloatingText, Fonts,
 	Game, Images, Objects, MathUtils,
-	Menus, Menus.Audio, Menus.Colours, Menus.Gamepad, Menus.Gameworld,
-	Menus.Keybinds, Menus.Main, Menus.Settings,
+	Menus, Menus.Audio, Menus.Colours,
 	{$IFDEF LD25_DONATE} Menus.Donate, {$ENDIF}
-	Rendering, Shared, Slides, Stats, Timekeeping, Toast
-	{$IFDEF LD25_MOBILE}
-		, Menus.Touch, TouchControls
-	{$ENDIF}
-;
-
+	Menus.Gamepad, Menus.Gameworld,	Menus.Keybinds, Menus.Main,
+	Menus.Settings, Menus.Touch, Rendering, Shared, Slides, Stats,
+	Timekeeping, Toast, TouchControls;
 
 Var
 	MenuChoice, PreviousChoice: Char;
@@ -293,11 +289,9 @@ Begin
 	else
 		SDL_Log('Render target texture created successfully.', []);
 
-	{$IF DEFINED(LD25_MOBILE)}
-		// Make sure the game does not try to render touch controls while assets
-		// are still being loaded (touch-controls.png is quite far down the list)
-		TouchControls.SetVisibility(TCV_NONE);
-	{$ENDIF}
+	// Make sure the game does not try to render touch controls while assets
+	// are still being loaded (touch-controls.png is quite far down the list)
+	TouchControls.SetVisibility(TCV_NONE);
 
 	SDL_Log('Loading assets...', []);
 	RegisterAllAssets();
@@ -462,9 +456,7 @@ begin
 						'C': SetColours();
 						'G': ConfigureGamepad();
 						'K': BindKeys();
-						{$IFDEF LD25_MOBILE}
 						'T': TouchControlsMenu();
-						{$ENDIF}
 						CHOICE_BACK, CHOICE_QUIT: Break;
 					end;
 					PreviousChoice:=MenuChoice

@@ -32,25 +32,28 @@ Uses
 
 Procedure TouchControlsMenu();
 Const
-	WHEEL_SIZE = 60;
-	SHOOT_BTN_SIZE = 16;
-	TOUCHY_MARGIN = 36;
+	WHEEL_SIZE = 72;
+	SHOOT_BTN_SIZE = 24;
+	TOUCHY_MARGIN = 112;
 Var
-	TouchControlsSwap, TouchControlsSwapChanged: Boolean;
+	State, Cursor: TTouchControlState;
+	StateChanged: Boolean;
+
 	WheelRect, ShootLeftBtn, ShootRightBtn: TSDL_Rect;
 	MovementWheel: Array[0..8] of TSDL_Point;
-	SwapButton: TSDL_Rect;
 
-	Procedure OnTouchControlsSwapChanged();
+	Procedure OnStateChanged();
 	Var
 		pt: sInt;
 	Begin
-		If(Not TouchControlsSwap) then begin
-			WheelRect.X := SwapButton.X - TOUCHY_MARGIN - (WHEEL_SIZE div 2);
-			ShootLeftBtn.X := SwapButton.X + SwapButton.W + TOUCHY_MARGIN - (SHOOT_BTN_SIZE div 2)
+		If(State = TCS_DISABLED) then Exit;
+
+		If(State = TCS_RIGHT_HANDED) then begin
+			WheelRect.X := (RESOL_W div 2) - TOUCHY_MARGIN - (WHEEL_SIZE div 2);
+			ShootLeftBtn.X := (RESOL_W div 2) + TOUCHY_MARGIN - (SHOOT_BTN_SIZE div 2)
 		end else begin
-			ShootLeftBtn.X := SwapButton.X - TOUCHY_MARGIN - (SHOOT_BTN_SIZE div 2);
-			WheelRect.X := SwapButton.X + SwapButton.W + TOUCHY_MARGIN - (WHEEL_SIZE div 2)
+			ShootLeftBtn.X := (RESOL_W div 2) - TOUCHY_MARGIN - (SHOOT_BTN_SIZE div 2);
+			WheelRect.X := (RESOL_W div 2) + TOUCHY_MARGIN - (WHEEL_SIZE div 2)
 		end;
 		ShootRightBtn.X := ShootLeftBtn.X;
 
@@ -65,14 +68,42 @@ Var
 		MovementWheel[8] := MovementWheel[0]
 	End;
 
+	Procedure CursorPrev();
+	Begin
+		If (Cursor = Low(TTouchControlState)) then
+			Cursor := High(TTouchControlState)
+		else
+			Cursor := TTouchControlState(Ord(Cursor) - 1)
+	End;
+
+	Procedure CursorNext();
+	Begin
+		If (Cursor = High(TTouchControlState)) then
+			Cursor := Low(TTouchControlState)
+		else
+			Cursor := TTouchControlState(Ord(Cursor) + 1)
+	End;
+
+	Procedure CursorActivate();
+	Begin
+		State := Cursor;
+		StateChanged := True	
+	End;
+
+Const
+	DISABLED_LABEL = 'DISABLED';
+	RIGHT_HAND_LABEL = 'RIGHT-HANDED';
+	LEFT_HAND_LABEL = 'LEFT-HANDED';
+
 Var
 	Finished, SaveChanges: Boolean;
-	Idx: uInt;
-	YPos: sInt;
+
+	DisabledBtn, RightHandBtn, LeftHandBtn: TSDL_Rect;
+	YPos, ButtonSpacing: sInt;
 Begin
 	(*
 	 * Pre-calculate positions for some UI elements.
-	 * The X coordinate is set by OnTouchControlsSwapChanged().
+	 * The X coordinate is set by OnStateChanged().
 	 *
 	 * Would be great if we could do this at compile time.
 	 *)
@@ -94,16 +125,35 @@ Begin
 	end;
 
 	Font^.Scale := 2;
-	With SwapButton do begin
-		W := GetTextWidth('SWAP', Font);
-		H := GetTextHeight('SWAP', Font);
+	ButtonSpacing := (WHEEL_SIZE - (Font^.CharH * Font^.Scale * 3)) div 4;
+
+	YPos := WheelRect.Y + ButtonSpacing;
+	With DisabledBtn do begin
+		W := GetTextWidth(DISABLED_LABEL, Font);
+		H := Font^.CharH * Font^.Scale;
 		X := (RESOL_W - W) div 2;
-		Y := WheelRect.Y + ((WHEEL_SIZE - H) div 2)
+		Y := YPos;
 	end;
 
-	(* Get current settings and store in helper vars. *)
-	TouchControlsSwap := Rendering.SwapTouchControls;
-	OnTouchControlsSwapChanged();
+	YPos += (Font^.CharH * Font^.Scale) + ButtonSpacing;
+	With RightHandBtn do begin
+		W := GetTextWidth(RIGHT_HAND_LABEL, Font);
+		H := Font^.CharH * Font^.Scale;
+		X := (RESOL_W - W) div 2;
+		Y := YPos;
+	end;
+
+	YPos += (Font^.CharH * Font^.Scale) + ButtonSpacing;
+	With LeftHandBtn do begin
+		W := GetTextWidth(LEFT_HAND_LABEL, Font);
+		H := Font^.CharH * Font^.Scale;
+		X := (RESOL_W - W) div 2;
+		Y := YPos;
+	end;
+
+	State := TouchControls.GetState();
+	OnStateChanged(); // Trigger re-positioning
+	Cursor := State;
 
 	Finished := False;
 	SaveChanges := False;
@@ -112,28 +162,40 @@ Begin
 		DrawTitle();
 
 		Font^.Scale := 2;
-		YPos := WheelRect.Y - ((Font^.CharH + Font^.SpacingY) * Font^.Scale);
-		PrintText('TOUCH CONTROLS', Font, (RESOL_W div 2), YPos, ALIGN_CENTRE, ALIGN_TOP, @WhiteColour);
+		PrintText('TOUCH CONTROLS', Font, (RESOL_W div 2), TitleGfx^.H, ALIGN_CENTRE, ALIGN_TOP, @WhiteColour);
 
-		SDL_SetRenderDrawColor(Renderer, 191, 191, 191, 255);
-		SDL_RenderDrawLines(Renderer, MovementWheel, 9);
-		SDL_RenderDrawRect(Renderer, @ShootLeftBtn);
-		SDL_RenderDrawRect(Renderer, @ShootRightBtn);
+		If (State <> TCS_DISABLED) then begin
+			SDL_SetRenderDrawColor(Renderer, 191, 191, 191, 255);
+			SDL_RenderDrawLines(Renderer, MovementWheel, 9);
+			SDL_RenderDrawRect(Renderer, @ShootLeftBtn);
+			SDL_RenderDrawRect(Renderer, @ShootRightBtn);
 
-		PrintText('<', Font, ShootLeftBtn.X + (SHOOT_BTN_SIZE div 2), ShootLeftBtn.Y + (SHOOT_BTN_SIZE div 2), ALIGN_CENTRE, ALIGN_MIDDLE, @GreyColour);
-		PrintText('>', Font, ShootRightBtn.X + (SHOOT_BTN_SIZE div 2), ShootRightBtn.Y + (SHOOT_BTN_SIZE div 2), ALIGN_CENTRE, ALIGN_MIDDLE, @GreyColour);
-		Font^.Scale := 1;
-		PrintText(['MOVEMENT', 'WHEEL'], Font, WheelRect.X + (WHEEL_SIZE div 2), WheelRect.Y + (WHEEL_SIZE div 2), ALIGN_CENTRE, ALIGN_MIDDLE, @GreyColour);
+			PrintText('<', Font, ShootLeftBtn.X + (SHOOT_BTN_SIZE div 2), ShootLeftBtn.Y + (SHOOT_BTN_SIZE div 2), ALIGN_CENTRE, ALIGN_MIDDLE, @GreyColour);
+			PrintText('>', Font, ShootRightBtn.X + (SHOOT_BTN_SIZE div 2), ShootRightBtn.Y + (SHOOT_BTN_SIZE div 2), ALIGN_CENTRE, ALIGN_MIDDLE, @GreyColour);
+			Font^.Scale := 1;
+			PrintText(['MOVEMENT', 'WHEEL'], Font, WheelRect.X + (WHEEL_SIZE div 2), WheelRect.Y + (WHEEL_SIZE div 2), ALIGN_CENTRE, ALIGN_MIDDLE, @GreyColour);
+		end;
 
 		Font^.Scale := 2;
-		PrintText('SWAP', Font, SwapButton.X, SwapButton.Y, ALIGN_LEFT, ALIGN_TOP, @MenuActiveColour);
+		PrintText(DISABLED_LABEL, Font, DisabledBtn.X, DisabledBtn.Y, ALIGN_LEFT, ALIGN_TOP, @MenuActiveColour);
+		PrintText(RIGHT_HAND_LABEL, Font, RightHandBtn.X, RightHandBtn.Y, ALIGN_LEFT, ALIGN_TOP, @MenuActiveColour);
+		PrintText(LEFT_HAND_LABEL, Font, LeftHandBtn.X, LeftHandBtn.Y, ALIGN_LEFT, ALIGN_TOP, @MenuActiveColour);
+
+		Case Cursor of
+			TCS_DISABLED:
+				DrawSelection(@DisabledBtn, @MenuActiveColour);
+			TCS_RIGHT_HANDED:
+				DrawSelection(@RightHandBtn, @MenuActiveColour);
+			TCS_LEFT_HANDED:
+				DrawSelection(@LeftHandBtn, @MenuActiveColour);
+		end;
 
 		Rendering.FinishFrame();
 
 		AdvanceTime();
 		UpdateMenuColours();
 
-		TouchControlsSwapChanged := False;
+		StateChanged := False;
 		While (SDL_PollEvent(@Ev)>0) do begin
 			If (Ev.Type_ = SDL_QuitEv) then begin
 				Shutdown:=True; Finished := True
@@ -142,26 +204,38 @@ Begin
 				SDLK_Escape, SDLK_AC_BACK: begin
 					Finished := True; SaveChanges := True
 				end;
-				SDLK_Space, SDLK_Return: begin
-					TouchControlsSwap := (Not TouchControlsSwap);
-					TouchControlsSwapChanged := True
-				end;
+				SDLK_Space, SDLK_Return:
+					CursorActivate();
+				SDLK_UP:
+					CursorPrev();
+				SDLK_DOWN:
+					CursorNext();
 			end else
 			If (Ev.Type_ = SDL_ControllerButtonDown) then Case Ev.cButton.Button of
 				SDL_CONTROLLER_BUTTON_BACK: begin
 					Finished := True; SaveChanges := True
 				end;
-				SDL_CONTROLLER_BUTTON_START: begin
-					TouchControlsSwap := (Not TouchControlsSwap);
-					TouchControlsSwapChanged := True
-				end;
+				SDL_CONTROLLER_BUTTON_START:
+					CursorActivate();
+				SDL_CONTROLLER_BUTTON_DPAD_UP:
+					CursorPrev();
+				SDL_CONTROLLER_BUTTON_DPAD_DOWN:
+					CursorNext();
 			end else
 			If (Ev.Type_ = SDL_MouseButtonDown) then begin
 				TranslateMouseEventCoords(@Ev);
-				If MouseInRect(SwapButton) then begin
-					TouchControlsSwap := (Not TouchControlsSwap);
-					TouchControlsSwapChanged := True
-				end
+				If MouseInRect(DisabledBtn) then begin
+					State := TCS_DISABLED;
+					StateChanged := True
+				end else
+				If MouseInRect(RightHandBtn) then begin
+					State := TCS_RIGHT_HANDED;
+					StateChanged := True
+				end else
+				If MouseInRect(LeftHandBtn) then begin
+					State := TCS_LEFT_HANDED;
+					StateChanged := True
+				end else
 			end else
 			If (Ev.Type_ = SDL_FingerUp) or (Ev.Type_ = SDL_FingerDown) or (Ev.Type_ = SDL_FingerMotion) then begin
 				TouchControls.HandleEvent(@Ev)
@@ -176,11 +250,11 @@ Begin
 				HandleWindowResizedEvent(@Ev)
 		end;
 
-		If (TouchControlsSwapChanged) then OnTouchControlsSwapChanged()
+		If (StateChanged) then OnStateChanged()
 	Until Finished;
 
 	If(SaveChanges) then begin
-		Rendering.SwapTouchControls := TouchControlsSwap;
+		TouchControls.SetState(State);
 		// Call the resize handler to trigger touch controls positioning code
 		Rendering.HandleWindowResizedEvent(NIL);
 	end
