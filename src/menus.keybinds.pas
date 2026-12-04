@@ -108,6 +108,7 @@ Begin
 				end
 			end else
 			If (Ev.Type_ = SDL_ControllerButtonDown) then begin
+				Controllers.SetLastUsedID(Ev.cButton.Which);
 				If (Ev.cButton.Button = SDL_CONTROLLER_BUTTON_BACK) then Exit()
 			end else
 			If (Ev.Type_ = SDL_ControllerDeviceAdded) or (Ev.Type_ = SDL_ControllerDeviceRemoved) then begin

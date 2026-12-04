@@ -127,6 +127,7 @@ Begin
 				end else
 			end else
 			If (Ev.Type_ = SDL_ControllerButtonDown) then begin
+				Controllers.SetLastUsedID(Ev.cButton.Which);
 				If (Ev.cButton.Button = SDL_CONTROLLER_BUTTON_DPAD_UP) or (Ev.cButton.Button = SDL_CONTROLLER_BUTTON_DPAD_DOWN) then
 					SelectLP := (Not SelectLP)
 				else

@@ -221,6 +221,8 @@ End;
 
 Function TMenu.ProcessControllerButtonEvent(ev: PSDL_Event): Char;
 Begin
+	Controllers.SetLastUsedID(Ev^.cButton.Which);
+
 	If (Ev^.cButton.Button = SDL_CONTROLLER_BUTTON_START) then
 		Result := Self.Items[Self.Selected].Letter
 	else if (Ev^.cButton.Button = SDL_CONTROLLER_BUTTON_BACK) then

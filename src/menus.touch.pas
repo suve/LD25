@@ -211,16 +211,19 @@ Begin
 				SDLK_DOWN:
 					CursorNext();
 			end else
-			If (Ev.Type_ = SDL_ControllerButtonDown) then Case Ev.cButton.Button of
-				SDL_CONTROLLER_BUTTON_BACK: begin
-					Finished := True; SaveChanges := True
+			If (Ev.Type_ = SDL_ControllerButtonDown) then begin
+				Case Ev.cButton.Button of
+					SDL_CONTROLLER_BUTTON_BACK: begin
+						Finished := True; SaveChanges := True
+					end;
+					SDL_CONTROLLER_BUTTON_START:
+						CursorActivate();
+					SDL_CONTROLLER_BUTTON_DPAD_UP:
+						CursorPrev();
+					SDL_CONTROLLER_BUTTON_DPAD_DOWN:
+						CursorNext();
 				end;
-				SDL_CONTROLLER_BUTTON_START:
-					CursorActivate();
-				SDL_CONTROLLER_BUTTON_DPAD_UP:
-					CursorPrev();
-				SDL_CONTROLLER_BUTTON_DPAD_DOWN:
-					CursorNext();
+				Controllers.SetLastUsedID(Ev.cButton.Which)
 			end else
 			If (Ev.Type_ = SDL_MouseButtonDown) then begin
 				TranslateMouseEventCoords(@Ev);
