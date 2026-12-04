@@ -49,9 +49,8 @@ End;
 
 Procedure DonateScreen();
 Const
-	GitHubText    = {$IFNDEF LD25_MOBILE} 'G - ' + {$ENDIF} 'GITHUB SPONSORS';
-	LiberapayText = {$IFNDEF LD25_MOBILE} 'L - ' + {$ENDIF} 'LIBERAPAY';
-	Alignment = {$IFNDEF LD25_MOBILE} ALIGN_LEFT {$ELSE} ALIGN_CENTRE {$ENDIF};
+	GitHubText    = 'GITHUB SPONSORS';
+	LiberapayText = 'LIBERAPAY';
 
 	GitHubLink = 'GITHUB.COM/SPONSORS/SUVE';
 	GitHubURL: PChar = 'https://github.com/sponsors/suve';
@@ -60,19 +59,12 @@ Const
 	LiberapayURL: PChar = 'https://liberapay.com/suve';
 Var
 	XPos, YPos: sInt;
-	{$IFNDEF LD25_MOBILE} Offset: uInt; {$ENDIF}
 	GitHubRect, LiberaPayRect: TSDL_Rect;
 	SelectLP: Boolean;
 	BackToMenu: Boolean;
 Begin
 	Font^.Scale := 2;
-	{$IFNDEF LD25_MOBILE}
-		XPos := (Length(GitHubText) * Font^.CharW) + ((Length(GitHubText) - 1) * Font^.SpacingX);
-		XPos := (RESOL_W - (XPos * Font^.Scale)) div 2;
-		Offset := 4 * (Font^.CharW + Font^.SpacingX) * Font^.Scale;
-	{$ELSE}
-		XPos := RESOL_W div 2;
-	{$ENDIF}
+	XPos := RESOL_W div 2;
 
 	SelectLP := False;
 	BackToMenu := False;
@@ -87,27 +79,19 @@ Begin
 		PrintText('YOU CAN DONATE VIA:', Font,(RESOL_W div 2),YPos,ALIGN_CENTRE,ALIGN_TOP,NIL);
 
 		YPos += Font^.CharH * 6;
-		PrintMenuText(GitHubText, XPos, YPos, Alignment, @MenuActiveColour, GitHubRect);
+		PrintMenuText(GitHubText, XPos, YPos, ALIGN_CENTRE, @MenuActiveColour, GitHubRect);
 
 		YPos += Font^.CharH * 7;
-		PrintMenuText(LiberapayText, XPos, YPos, Alignment, @MenuActiveColour, LiberaPayRect);
+		PrintMenuText(LiberapayText, XPos, YPos, ALIGN_CENTRE, @MenuActiveColour, LiberaPayRect);
 
 		YPos += Font^.CharH * 7;
 		PrintText('THANKS!', Font,(RESOL_W div 2),YPos,ALIGN_CENTRE,ALIGN_TOP, @WhiteColour);
 
 		Font^.Scale := 1;
 		YPos := GitHubRect.Y + GitHubRect.H + (Font^.CharH div 2);
-		{$IFNDEF LD25_MOBILE}
-			PrintText(GitHubLink, Font, GitHubRect.X + Offset, YPos, ALIGN_LEFT, ALIGN_TOP, @MenuActiveColour);
-		{$ELSE}
-			PrintText(GitHubLink, Font, (RESOL_W div 2), YPos, ALIGN_CENTRE, ALIGN_TOP, @MenuActiveColour);
-		{$ENDIF}
+		PrintText(GitHubLink, Font, (RESOL_W div 2), YPos, ALIGN_CENTRE, ALIGN_TOP, @MenuActiveColour);
 		YPos := LiberaPayRect.Y + LiberaPayRect.H + (Font^.CharH div 2);
-		{$IFNDEF LD25_MOBILE}
-			PrintText(LiberapayLink, Font, LiberaPayRect.X + Offset, YPos, ALIGN_LEFT, ALIGN_TOP, @MenuActiveColour);
-		{$ELSE}
-			PrintText(LiberapayLink, Font, (RESOL_W div 2), YPos, ALIGN_CENTRE, ALIGN_TOP, @MenuActiveColour);
-		{$ENDIF}
+		PrintText(LiberapayLink, Font, (RESOL_W div 2), YPos, ALIGN_CENTRE, ALIGN_TOP, @MenuActiveColour);
 
 		// TODO: Calculate this in a less confusing way
 		GitHubRect.H += (Font^.CharH * 3) div 2;
@@ -141,14 +125,6 @@ Begin
 						SDL_OpenUrl(GitHubURL);
 					BackToMenu := True
 				end else
-				If (Ev.Key.Keysym.Sym = SDLK_G) then begin
-					SDL_OpenUrl(GitHubURL);
-					BackToMenu := True
-				end else
-				If (Ev.Key.Keysym.Sym = SDLK_L) then begin
-					SDL_OpenUrl(LiberapayURL);
-					BackToMenu := True
-				end
 			end else
 			If (Ev.Type_ = SDL_ControllerButtonDown) then begin
 				If (Ev.cButton.Button = SDL_CONTROLLER_BUTTON_DPAD_UP) or (Ev.cButton.Button = SDL_CONTROLLER_BUTTON_DPAD_DOWN) then

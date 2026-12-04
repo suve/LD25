@@ -295,11 +295,11 @@ Type
 
 Procedure ConfigureGamepad();
 Const
-	LABEL_DEAD_ZONE = {$IFNDEF LD25_MOBILE} 'D - ' + {$ENDIF} 'DEAD ZONE';
-	LABEL_RUMBLE    = {$IFNDEF LD25_MOBILE} 'V - ' + {$ENDIF} 'VIBRATION';
-	LABEL_MOVEMENT  = {$IFNDEF LD25_MOBILE} 'M - ' + {$ENDIF} 'MOVE';
-	LABEL_SHT_LE    = {$IFNDEF LD25_MOBILE} 'L - ' + {$ENDIF} 'SHOOT LEFT';
-	LABEL_SHT_RI    = {$IFNDEF LD25_MOBILE} 'R - ' + {$ENDIF} 'SHOOT RIGHT';
+	LABEL_DEAD_ZONE = 'DEAD ZONE';
+	LABEL_RUMBLE    = 'VIBRATION';
+	LABEL_MOVEMENT  = 'MOVE';
+	LABEL_SHT_LE    = 'SHOOT LEFT';
+	LABEL_SHT_RI    = 'SHOOT RIGHT';
 
 	MOVEMENT_MODE_NAME: Array[TControllerMovementMode] of AnsiString = (
 		'(UNASSIGNED)', 'LEFT STICK', 'RIGHT STICK', 'D-PAD'
@@ -502,8 +502,6 @@ Const
 	PAD_X = (RESOL_W div 2) - HORIZ_OFFSET - (PAD_WIDTH div 2);
 	SETTINGS_X = (RESOL_W div 2) + HORIZ_OFFSET;
 
-	LABEL_ALIGNMENT = {$IFDEF LD25_MOBILE} ALIGN_CENTRE {$ELSE} ALIGN_LEFT {$ENDIF};
-
 	RumbleStr: Array[Boolean] of AnsiString = ('DISABLED', 'ENABLED');
 Var
 	Idx, YPos: uInt;
@@ -514,7 +512,6 @@ Var
 	TextColour: PSDL_Colour;
 
 	OptionFirstMargin, OptionOuterMargin, OptionInnerMargin: sInt;
-	OptionLabelX: sInt;
 Begin
 	OnAssign();
 	WriteStr(DeadZoneStr, Trunc(DeadZone.Percentage * 100), '%');
@@ -526,13 +523,6 @@ Begin
 	OptionOuterMargin := (7 * (Font^.CharH + Font^.SpacingY)) div 4;
 	// Distance between option-A label and option-A value
 	OptionInnerMargin := (5 * (Font^.CharH + Font^.SpacingY)) div 4;
-
-	{$IFDEF LD25_MOBILE}
-		OptionLabelX := SETTINGS_X;
-	{$ELSE}
-		Font^.Scale := 1;
-		OptionLabelX := SETTINGS_X - (GetTextWidth(LABEL_SHT_RI, Font) div 2);
-	{$ENDIF}
 
 	DeadRect.X := SETTINGS_X - (RESOL_W div 6);
 	DeadRect.W := (RESOL_W div 3);
@@ -549,6 +539,7 @@ Begin
 	SDL_SetTextureAlphaMod(GamepadButtonsGfx^.Tex, 127);
 	SDL_SetTextureBlendMode(GamepadButtonsGfx^.Tex, SDL_BLENDMODE_BLEND);
 
+	Selection := SEL_MOVEMENT;
 	While True do begin
 		BlinkVisible := ((GetTicks() div BLINK_PERIOD) mod 2) = 1;
 
@@ -562,19 +553,19 @@ Begin
 		Font^.Scale := 1;
 		YPos += OptionFirstMargin;
 		DeadRect.Y := YPos;
-		PrintText(LABEL_DEAD_ZONE, Font, OptionLabelX, YPos, LABEL_ALIGNMENT, ALIGN_TOP, @MenuActiveColour);
+		PrintText(LABEL_DEAD_ZONE, Font, SETTINGS_X, YPos, ALIGN_CENTRE, ALIGN_TOP, @MenuActiveColour);
 		YPos += OptionInnerMargin;
 		PrintText(DeadZoneStr, Font, SETTINGS_X, YPos, ALIGN_CENTRE, ALIGN_TOP, @WhiteColour);
 
 		YPos += OptionOuterMargin;
 		RumbleRect.Y := YPos;
-		PrintText(LABEL_RUMBLE, Font, OptionLabelX, YPos, LABEL_ALIGNMENT, ALIGN_TOP, @MenuActiveColour);
+		PrintText(LABEL_RUMBLE, Font, SETTINGS_X, YPos, ALIGN_CENTRE, ALIGN_TOP, @MenuActiveColour);
 		YPos += OptionInnerMargin;
 		PrintText(RumbleStr[Controllers.RumbleEnabled], Font, SETTINGS_X, YPos, ALIGN_CENTRE, ALIGN_TOP, @WhiteColour);
 
 		YPos += OptionOuterMargin;
 		MovementRect.Y := YPos;
-		PrintText(LABEL_MOVEMENT, Font, OptionLabelX, YPos, LABEL_ALIGNMENT, ALIGN_TOP, AssignTextColour);
+		PrintText(LABEL_MOVEMENT, Font, SETTINGS_X, YPos, ALIGN_CENTRE, ALIGN_TOP, AssignTextColour);
 		YPos += OptionInnerMargin;
 		If(AssignTo = AT_MOVEMENT) then begin
 			If(BlinkVisible) then PrintText('???', Font, SETTINGS_X, YPos, ALIGN_CENTRE, ALIGN_TOP, @WhiteColour);
@@ -583,7 +574,7 @@ Begin
 
 		YPos += OptionOuterMargin;
 		LeftRect.Y := YPos;
-		PrintText(LABEL_SHT_LE, Font, OptionLabelX, YPos, LABEL_ALIGNMENT, ALIGN_TOP, AssignTextColour);
+		PrintText(LABEL_SHT_LE, Font, SETTINGS_X, YPos, ALIGN_CENTRE, ALIGN_TOP, AssignTextColour);
 		YPos += OptionInnerMargin;
 		If(AssignTo = AT_SHOOT_LEFT) then begin
 			If(BlinkVisible) then PrintText('???', Font, SETTINGS_X, YPos, ALIGN_CENTRE, ALIGN_TOP, @WhiteColour);
@@ -592,7 +583,7 @@ Begin
 
 		YPos += OptionOuterMargin;
 		RightRect.Y := YPos;
-		PrintText(LABEL_SHT_RI, Font, OptionLabelX, YPos, LABEL_ALIGNMENT, ALIGN_TOP, AssignTextColour);
+		PrintText(LABEL_SHT_RI, Font, SETTINGS_X, YPos, ALIGN_CENTRE, ALIGN_TOP, AssignTextColour);
 		YPos += OptionInnerMargin;
 		If(AssignTo = AT_SHOOT_RIGHT) then begin
 			If(BlinkVisible) then PrintText('???', Font, SETTINGS_X, YPos, ALIGN_CENTRE, ALIGN_TOP, @WhiteColour);
@@ -654,29 +645,14 @@ Begin
 				If ((Ev.Key.Keysym.Sym = SDLK_Escape) or (Ev.Key.Keysym.Sym = SDLK_AC_BACK)) then begin
 					If(AssignTo <> AT_NONE) then AssignTo := AT_NONE else Exit()
 				end else
+				If (Ev.Key.Keysym.Sym = SDLK_Space) or (Ev.Key.Keysym.Sym = SDLK_Return) then begin
+					SelectionActivate
+				end else
 				If (Ev.Key.Keysym.Sym = SDLK_UP) then begin
 					SelectPrevious()
 				end else
 				If (Ev.Key.Keysym.Sym = SDLK_DOWN) then begin
 					SelectNext()
-				end else
-				If (Ev.Key.Keysym.Sym = SDLK_UP) then begin
-					SelectionActivate
-				end else
-				If (Ev.Key.Keysym.Sym = SDLK_D) then begin
-					ChangeDeadZone()
-				end else
-				If (Ev.Key.Keysym.Sym = SDLK_V) then begin
-					ToggleRumble()
-				end else
-				If (Ev.Key.Keysym.Sym = SDLK_M) then begin
-					If(ControllerCount > 0) then AssignTo := AT_MOVEMENT
-				end else
-				If (Ev.Key.Keysym.Sym = SDLK_L) then begin
-					If(ControllerCount > 0) then AssignTo := AT_SHOOT_LEFT
-				end else
-				If (Ev.Key.Keysym.Sym = SDLK_R) then begin
-					If(ControllerCount > 0) then AssignTo := AT_SHOOT_RIGHT
 				end else
 			end else
 			If (Ev.Type_ = SDL_ControllerButtonDown) then begin
