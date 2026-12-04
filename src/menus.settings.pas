@@ -40,11 +40,8 @@ Begin
 	Menu.AddItem('A', 'AUDIO', @MenuActiveColour);
 	Menu.AddItem('C', 'COLOURS', @MenuActiveColour);
 	Menu.AddItem('G', 'GAMEPADS', @MenuActiveColour);
-	{$IFNDEF LD25_MOBILE}
-		Menu.AddItem('K', 'KEY BINDINGS', @MenuActiveColour);
-	{$ELSE}
-		Menu.AddItem('T', 'TOUCH CONTROLS', @MenuActiveColour);
-	{$ENDIF}
+	Menu.AddItem('K', 'KEY BINDINGS', @MenuActiveColour);
+	Menu.AddItem('T', 'TOUCH CONTROLS', @MenuActiveColour);
 
 	Menu.SetSelection(InitialChoice);
 

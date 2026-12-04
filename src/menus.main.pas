@@ -27,8 +27,7 @@ Implementation
 
 Uses
 	SDL2,
-	Colours, ConfigFiles, Menus, Rendering, Shared, Timekeeping
-	{$IFDEF LD25_MOBILE}, TouchControls {$ENDIF};
+	Colours, ConfigFiles, Menus, Rendering, Shared, Timekeeping, TouchControls;
 
 Function MainMenu(InitialChoice: Char): Char;
 Var
@@ -68,9 +67,7 @@ Begin
 	Menu.AddItem('Q', 'QUIT', @MenuActiveColour);
 
 	Menu.SetSelection(InitialChoice);
-	{$IFDEF LD25_MOBILE}
-		TouchControls.SetVisibility(TCV_ONLY_BACK);
-	{$ENDIF}
+	TouchControls.SetVisibility(TCV_ONLY_BACK);
 
 	Result := CHOICE_NONE;
 	While (Result = CHOICE_NONE) do begin

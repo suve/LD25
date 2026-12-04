@@ -27,8 +27,8 @@ Implementation
 
 Uses
 	SDL2, ctypes,
-	Assets, Colours, Controllers, Fonts, Menus, Rendering, Shared, Timekeeping
-	{$IFDEF LD25_MOBILE}, TouchControls {$ENDIF};
+	Assets, Colours, Controllers, Fonts, Menus, Rendering, Shared, Timekeeping,
+	TouchControls;
 
 Type
 	THighlightMask = (
@@ -679,7 +679,7 @@ Begin
 				MaybeAssignAxis(@Ev)
 			end else
 			If (Ev.Type_ = SDL_MouseButtonDown) then begin
-				{$IFDEF LD25_MOBILE} TranslateMouseEventCoords(@Ev); {$ENDIF}
+				TranslateMouseEventCoords(@Ev);
 				If(MouseInRect(DeadRect)) then begin
 					ChangeDeadZone()
 				end else
@@ -703,11 +703,9 @@ Begin
 			If (Ev.Type_ = SDL_JoyBatteryUpdated) then begin
 				Controllers.HandleBatteryEvent(@Ev)
 			end else
-			{$IFDEF LD25_MOBILE}
 			If (Ev.Type_ = SDL_FingerUp) or (Ev.Type_ = SDL_FingerDown) or (Ev.Type_ = SDL_FingerMotion) then begin
 				TouchControls.HandleEvent(@Ev)
 			end else
-			{$ENDIF}
 			If (Ev.Type_ = SDL_WindowEvent) and (Ev.Window.Event = SDL_WINDOWEVENT_RESIZED) then
 				HandleWindowResizedEvent(@Ev)
 		end;

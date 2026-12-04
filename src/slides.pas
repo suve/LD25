@@ -29,9 +29,7 @@ Uses
 	SysUtils,
 	SDL2,
 	Assets, Colours, Controllers, Fonts, Images, Rendering, Shared, Stats,
-	Timekeeping
-	{$IFDEF LD25_MOBILE}, TouchControls {$ENDIF}
-;
+	Timekeeping, TouchControls;
 
 Const
 	FADE_IN_TICKS = 240; // Slightly under a quarter of a second
@@ -83,12 +81,10 @@ Var
 	Procedure OnSlideChanged();
 	Begin
 		SlideTime := 0;
-		{$IFDEF LD25_MOBILE}
-			If(Idx > 0) then
-				TouchControls.SetVisibility(TCV_SLIDE_BOTH)
-			else
-				TouchControls.SetVisibility(TCV_SLIDE_RIGHT)
-		{$ENDIF}
+		If(Idx > 0) then
+			TouchControls.SetVisibility(TCV_SLIDE_BOTH)
+		else
+			TouchControls.SetVisibility(TCV_SLIDE_RIGHT)
 	End;
 
 Begin
@@ -105,11 +101,9 @@ Begin
 			If (Ev.Type_ = SDL_QuitEv) then begin
 				Shutdown:=True; Exit()
 			end else
-			{$IFDEF LD25_MOBILE}
 			If (Ev.Type_ = SDL_FingerUp) or (Ev.Type_ = SDL_FingerDown) or (Ev.Type_ = SDL_FingerMotion) then begin
 				TouchControls.HandleEvent(@Ev)
 			end else
-			{$ENDIF}
 			If (Ev.Type_ = SDL_KeyDown) then Case(Ev.Key.Keysym.Sym) of
 				SDLK_ESCAPE, SDLK_AC_BACK:
 					Action := ACT_QUIT;

@@ -1,7 +1,7 @@
 #!/bin/sh
 #
 # colorful - simple 2D sideview shooter
-# Copyright (C) 2022-2024 suve (a.k.a. Artur Frenszek-Iwicki)
+# Copyright (C) 2022-2026 suve (a.k.a. Artur Frenszek-Iwicki)
 #
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License, version 3,
@@ -68,12 +68,6 @@ Accepted options:
   Encode sound effects to .ogg with this quality setting.
   The default value is "10".
 
---platform <auto, desktop, mobile>
-  Controls whether the game should be built in desktop mode (keyboard focus,
-  no touch controls) or mobile mode (touch, extra menus for accessibility).
-  The default value is "auto", which resolves to "mobile" for Android builds
-  and "desktop" otherwise.
-
 --prefix PREFIX
   Controls the prefix used when installing the app and - if built with
   "assets" set to "systemwide" - when loading assets.
@@ -114,7 +108,6 @@ DONATE="true"
 FPC="fpc"
 USER_FLAGS=""
 OGG_QUALITY="10"
-PLATFORM="auto"
 PREFIX="/usr/local"
 STRIP="false"
 
@@ -155,12 +148,6 @@ while [ "${#}" -gt 0 ]; do
 		USER_FLAGS="${USER_FLAGS} ${val}"
 	elif [ "${opt}" = "--ogg-quality" ]; then
 		OGG_QUALITY="${val}"
-	elif [ "${opt}" = "--platform" ]; then
-		if [ "${val}" != "auto" ] && [ "${val}" != "desktop" ] && [ "${val}" != "mobile" ]; then
-			echo "Error: The argument to --platform must be one of \"auto\", \"desktop\", or \"mobile\"" >&2
-			exit 1
-		fi
-		PLATFORM="${val}"
 	elif [ "${opt}" = "--prefix" ]; then
 		PREFIX="${val}"
 	elif [ "${opt}" = "--strip" ]; then
@@ -180,13 +167,6 @@ if [ "${COMPAT}" = "auto" ]; then
 		COMPAT="v1"
 	fi
 fi
-if [ "${PLATFORM}" = "auto" ]; then
-	if [ "${ANDROID}" = "true" ]; then
-		PLATFORM="mobile"
-	else
-		PLATFORM="desktop"
-	fi
-fi
 
 # Print out used values
 
@@ -200,7 +180,6 @@ Config values:
   FPC = ${FPC}
   FLAGS =${USER_FLAGS}
   OGG_QUALITY = ${OGG_QUALITY}
-  PLATFORM = ${PLATFORM}
   PREFIX = ${PREFIX}
   STRIP = ${STRIP}
 EOF
@@ -279,16 +258,6 @@ if [ "${DONATE}" = "true" ]; then
 	BUILD_FLAGS="${BUILD_FLAGS} -dLD25_DONATE"
 fi
 
-if [ "${PLATFORM}" = "mobile" ]; then
-	BUILD_FLAGS="${BUILD_FLAGS} -dLD25_MOBILE"
-	PLATFORM_GOOD="mobile"
-	PLATFORM_BAD="desktop"
-else
-	GFX_FILTER="gfx/touch-controls.png ${GFX_FILTER}"
-	PLATFORM_GOOD="desktop"
-	PLATFORM_BAD="mobile"
-fi
-
 if [ "${STRIP}" = "true" ]; then
 	BUILD_FLAGS="${BUILD_FLAGS} -CX -XX -Xs"
 else
@@ -339,8 +308,6 @@ EXE_SUFFIX := ${EXE_SUFFIX}
 FPC := ${FPC}
 FPC_FLAGS := ${FPC_FLAGS}
 GFX_FILTER := ${GFX_FILTER}
-PLATFORM_GOOD := ${PLATFORM_GOOD}
-PLATFORM_BAD := ${PLATFORM_BAD}
 PREFIX := ${PREFIX}
 OGG_QUALITY := ${OGG_QUALITY}
 

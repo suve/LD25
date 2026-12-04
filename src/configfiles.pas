@@ -1,6 +1,6 @@
 (*
  * colorful - simple 2D sideview shooter
- * Copyright (C) 2012-2024 suve (a.k.a. Artur Frenszek-Iwicki)
+ * Copyright (C) 2012-2026 suve (a.k.a. Artur Frenszek-Iwicki)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License, version 3,
@@ -60,7 +60,7 @@ Uses
 	Classes, IniFiles, SysUtils,
 	SDL2,
 	{$IFDEF LD25_COMPAT_V1} SDL1Keys, {$ENDIF}
-	BuildConfig, Colours, Controllers, Rendering, Stats;
+	BuildConfig, Colours, Controllers, Rendering, Stats, TouchControls;
 
 Const
 	ConfFileName = 'settings.ini';
@@ -70,8 +70,19 @@ Const
 	ControllerMovementModeNames: Array[TControllerMovementMode] of AnsiString = (
 		'invalid', 'left-stick', 'right-stick', 'dpad'
 	);
+	TouchControlStateNames: Array[TTouchControlState] of AnsiString = (
+		'disabled', 'right-handed', 'left-handed'
+	);
 
 	DEFAULT_DEADZONE = 0.25;
+
+	DEFAULT_TOUCH_CONTROL_STATE =
+		{$IFDEF ANDROID}
+			TCS_RIGHT_HANDED
+		{$ELSE}
+			TCS_DISABLED
+		{$ENDIF}
+	;
 
 // Check if ConfPath exists. If not, try to create it.
 Function CheckConfPath():Boolean;
@@ -279,11 +290,9 @@ Begin
 	Writeln(F, 'ShootRight=', PadShootRight.Serialize());
 	Writeln(F);
 
-	{$IFDEF LD25_MOBILE}
-		Writeln(F, '[TouchControls]');
-		Writeln(F, 'Swapped=', BoolToStr(SwapTouchControls, 'True', 'False'));
-		Writeln(F);
-	{$ENDIF}
+	Writeln(F, '[TouchControls]');
+	Writeln(F, 'State=', TouchControlStateNames[TouchControls.GetState()]);
+	Writeln(F);
 
 	Writeln(F, '[Colours]');
 	For C:=0 to 7 do Writeln(F, Capitalise(ColourName[C]),'=',ColourToStr(MapColour[C]));
@@ -302,6 +311,7 @@ Var
 	KeyBindName, CapitalisedColourName:AnsiString;
 	K:TPlayerKey;
 	MoveMode: TControllerMovementMode;
+	TouchState: TTouchControlState;
 Begin
 	Str:=TStringList.Create();
 	
@@ -351,10 +361,13 @@ Begin
 				end
 		end;
 
-		{$IFDEF LD25_MOBILE}
-			Ini.ReadSectionValues('TouchControls', Str);
-			SwapTouchControls:=StrToBoolDef(Str.Values['Swapped'], False);
-		{$ENDIF}
+		Ini.ReadSectionValues('TouchControls', Str);
+		TouchControls.SetState(DEFAULT_TOUCH_CONTROL_STATE);
+		For TouchState := Low(TTouchControlState) to High(TTouchControlState) do
+			If(Str.Values['State'] = TouchControlStateNames[TouchState]) then begin
+				TouchControls.SetState(TouchState);
+				Break
+			end;
 
 		Ini.ReadSectionValues('Colours',Str);
 		For C:=0 to 7 do begin
@@ -433,9 +446,8 @@ Begin
 	// Colour values
 	ResetMapColoursToDefault();
 
-	{$IFDEF LD25_MOBILE}
-	SwapTouchControls := False;
-	{$ENDIF}
+	// Touch controls
+	TouchControls.SetState(DEFAULT_TOUCH_CONTROL_STATE);
 
 	Stats.UnsetGlobalStats()
 End;
