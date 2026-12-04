@@ -27,13 +27,12 @@ uses
 	SDL2, SDL2_image, SDL2_mixer,
 	Assets, Colours, ConfigFiles, Controllers, FloatingText, Fonts,
 	Game, Images, Objects, MathUtils,
-	Menus, Menus.Colours, Menus.Gamepad, Menus.Gameworld, Menus.Main,
+	Menus, Menus.Audio, Menus.Colours, Menus.Gamepad, Menus.Gameworld,
+	Menus.Keybinds, Menus.Main, Menus.Settings,
 	{$IFDEF LD25_DONATE} Menus.Donate, {$ENDIF}
-	Rendering, Shared, Slides, Stats, Timekeeping, Toast,
+	Rendering, Shared, Slides, Stats, Timekeeping, Toast
 	{$IFDEF LD25_MOBILE}
-		Menus.Options, TouchControls
-	{$ELSE}
-		Menus.Keybinds
+		, Menus.Touch, TouchControls
 	{$ENDIF}
 ;
 
@@ -454,13 +453,24 @@ begin
 				end;
 				MenuChoice:='L'
 			end;
-			'S': SetColours();
-			'P': ConfigureGamepad();
-			{$IFDEF LD25_MOBILE}
-				'O': TweakOptions();
-			{$ELSE}
-				'B': BindKeys();
-			{$ENDIF}
+			'S': begin
+				PreviousChoice := 'G';
+				While True do begin
+					MenuChoice:=SettingsMenu(PreviousChoice);
+					Case MenuChoice of
+						'A': AudioSettingsMenu();
+						'C': SetColours();
+						'G': ConfigureGamepad();
+						'K': BindKeys();
+						{$IFDEF LD25_MOBILE}
+						'T': TouchControlsMenu();
+						{$ENDIF}
+						CHOICE_BACK, CHOICE_QUIT: Break;
+					end;
+					PreviousChoice:=MenuChoice
+				end;
+				MenuChoice:='S'
+			end;
 			{$IFDEF LD25_DONATE}
 				'D': DonateScreen();
 			{$ENDIF}

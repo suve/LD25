@@ -55,19 +55,13 @@ Begin
 	else
 		LoadColour := @MenuInactiveColour;
 
-	Menu.Create(9);
+	Menu.Create(7);
 	Menu.SetFontScale(2);
 	Menu.AddItem('I', 'INTRODUCTION', @MenuActiveColour);
 	Menu.AddItem('C', 'CONTINUE', ContinueColour);
 	Menu.AddItem('N', 'NEW GAME', @MenuActiveColour);
 	Menu.AddItem('L', 'LOAD GAME', LoadColour);
-	{$IFNDEF LD25_MOBILE}
-		Menu.AddItem('B', 'BIND KEYS', @MenuActiveColour);
-	{$ELSE}
-		Menu.AddItem('O', 'CHANGE OPTIONS', @MenuActiveColour);
-	{$ENDIF}
-	Menu.AddItem('P', 'GAMEPAD SETTINGS', @MenuActiveColour);
-	Menu.AddItem('S', 'SET COLOURS', @MenuActiveColour);
+	Menu.AddItem('S', 'SETTINGS', @MenuActiveColour);
 	{$IFDEF LD25_DONATE}
 		Menu.AddItem('D', 'DONATE', @MenuActiveColour);
 	{$ENDIF}
