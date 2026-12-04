@@ -116,11 +116,12 @@ Begin
 				Case Ev.cButton.Button of
 					SDL_CONTROLLER_BUTTON_BACK:
 						Action := ACT_QUIT;
-					SDL_CONTROLLER_BUTTON_DPAD_LEFT, SDL_CONTROLLER_BUTTON_START:
+					SDL_CONTROLLER_BUTTON_DPAD_LEFT:
 						Action := ACT_PREV;
-					SDL_CONTROLLER_BUTTON_DPAD_RIGHT:
+					SDL_CONTROLLER_BUTTON_DPAD_RIGHT, SDL_CONTROLLER_BUTTON_START:
 						Action := ACT_NEXT;
 				end;
+				Controllers.SetLastUsedID(Ev.cButton.Which)
 			end else
 			If (Ev.Type_ = SDL_ControllerDeviceAdded) or (Ev.Type_ = SDL_ControllerDeviceRemoved) then begin
 				Controllers.HandleDeviceEvent(@Ev)

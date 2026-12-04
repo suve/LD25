@@ -183,16 +183,19 @@ Begin
 						Break
 					end
 			end else
-			If (Ev.Type_ = SDL_ControllerButtonDown) then Case Ev.cButton.Button of
-				SDL_CONTROLLER_BUTTON_BACK: begin
-					Finished := True; SaveChanges := True
+			If (Ev.Type_ = SDL_ControllerButtonDown) then begin
+				Case Ev.cButton.Button of
+					SDL_CONTROLLER_BUTTON_BACK: begin
+						Finished := True; SaveChanges := True
+					end;
+					SDL_CONTROLLER_BUTTON_START:
+						VolumeMute();
+					SDL_CONTROLLER_BUTTON_DPAD_LEFT:
+						VolumeDown();
+					SDL_CONTROLLER_BUTTON_DPAD_RIGHT:
+						VolumeUp();
 				end;
-				SDL_CONTROLLER_BUTTON_START:
-					VolumeMute();
-				SDL_CONTROLLER_BUTTON_DPAD_LEFT:
-					VolumeDown();
-				SDL_CONTROLLER_BUTTON_DPAD_RIGHT:
-					VolumeUp();
+				Controllers.SetLastUsedID(Ev.cButton.Which)	
 			end else
 			If (Ev.Type_ = SDL_ControllerDeviceAdded) or (Ev.Type_ = SDL_ControllerDeviceRemoved) then begin
 				Controllers.HandleDeviceEvent(@Ev)
