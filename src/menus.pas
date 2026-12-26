@@ -53,6 +53,8 @@ Type
 			Function AddItem(Letter: Char; Caption: AnsiString; Colour: PSDL_Colour): sInt;
 			Function EditItem(Index: sInt; NewCaption: AnsiString): Boolean;
 
+			Function GetSelectionIndex: sInt;
+			Function GetSelectionKey: Char;
 			Procedure SetSelection(Index: sInt);
 			Procedure SetSelection(Letter: Char);
 			Procedure SelectPrevious();
@@ -126,6 +128,16 @@ Begin
 	OldWidth := Self.Items[Index].Width;
 	SetItemCaption(Index, NewCaption);
 	Result := True
+End;
+
+Function TMenu.GetSelectionIndex: sInt;
+Begin
+	Result := Self.Selected
+End;
+
+Function TMenu.GetSelectionKey: Char;
+Begin
+	Result := Self.Items[Self.Selected].Letter
 End;
 
 Procedure TMenu.SetSelection(Index: sInt);
