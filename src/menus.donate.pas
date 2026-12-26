@@ -60,14 +60,30 @@ Const
 Var
 	XPos, YPos: sInt;
 	GitHubRect, LiberaPayRect: TSDL_Rect;
-	SelectLP: Boolean;
-	BackToMenu: Boolean;
+	BackToMainMenu: Boolean;
+	Menu: TMenu;
+
+	Procedure OpenGithubLink();
+	Begin
+		SDL_OpenUrl(GitHubURL);
+		BackToMainMenu := True
+	End;
+
+	Procedure OpenLiberapayLink();
+	Begin
+		SDL_OpenUrl(LiberapayURL);
+		BackToMainMenu := True
+	End;
+
 Begin
 	Font^.Scale := 2;
 	XPos := RESOL_W div 2;
 
-	SelectLP := False;
-	BackToMenu := False;
+	Menu.Create(2);
+	Menu.AddItem('G', '', NIL);
+	Menu.AddItem('L', '', NIL);
+
+	BackToMainMenu := False;
 	Repeat
 		Rendering.BeginFrame();
 		DrawTitle();
@@ -97,7 +113,7 @@ Begin
 		GitHubRect.H += (Font^.CharH * 3) div 2;
 		LiberaPayRect.H += (Font^.CharH * 3) div 2;
 
-		If SelectLP then
+		If (Menu.GetSelectionKey = 'L') then
 			Menus.DrawSelection(@LiberaPayRect, @MenuActiveColour)
 		else
 			Menus.DrawSelection(@GitHubRect, @MenuActiveColour);
@@ -108,64 +124,23 @@ Begin
 		UpdateMenuColours();
 
 		While (SDL_PollEvent(@Ev)>0) do begin
-			If (Ev.Type_ = SDL_QuitEv) then begin
-				Shutdown:=True; BackToMenu := True
-			end else
-			If (Ev.Type_ = SDL_KeyDown) then begin
-				If ((Ev.Key.Keysym.Sym = SDLK_Escape) or (Ev.Key.Keysym.Sym = SDLK_AC_BACK)) then
-					BackToMenu := True
-				else
-				If (Ev.Key.Keysym.Sym = SDLK_UP) or (Ev.Key.Keysym.Sym = SDLK_DOWN) then
-					SelectLP := (Not SelectLP)
-				else
-				If (Ev.Key.Keysym.Sym = SDLK_RETURN) then begin
-					If (SelectLP) then
-						SDL_OpenUrl(LiberapayURL)
-					else
-						SDL_OpenUrl(GitHubURL);
-					BackToMenu := True
-				end else
-			end else
-			If (Ev.Type_ = SDL_ControllerButtonDown) then begin
-				Controllers.SetLastUsedID(Ev.cButton.Which);
-				If (Ev.cButton.Button = SDL_CONTROLLER_BUTTON_DPAD_UP) or (Ev.cButton.Button = SDL_CONTROLLER_BUTTON_DPAD_DOWN) then
-					SelectLP := (Not SelectLP)
-				else
-				If (Ev.cButton.Button = SDL_CONTROLLER_BUTTON_START) then begin
-					If (SelectLP) then
-						SDL_OpenUrl(LiberapayURL)
-					else
-						SDL_OpenUrl(GitHubURL);
-					BackToMenu := True
-				end else
-				If (Ev.cButton.Button = SDL_CONTROLLER_BUTTON_BACK) then
-					BackToMenu := True
-				else
-			end else
+			// Since we are using an invisible menu, we need to handle mouse buttons manually
 			If (Ev.Type_ = SDL_MouseButtonDown) then begin
 				TranslateMouseEventCoords(@Ev);
-				If(MouseInRect(GitHubRect)) then begin
-					SDL_OpenUrl(GitHubURL);
-					BackToMenu := True
-				end else
-				If(MouseInRect(LiberaPayRect)) then begin
-					SDL_OpenUrl(LiberaPayURL);
-					BackToMenu := True
-				end
+				If(MouseInRect(GitHubRect)) then OpenGithubLink() else
+				If(MouseInRect(LiberaPayRect)) then OpenLiberapayLink() else
 			end else
-			If (Ev.Type_ = SDL_FingerUp) or (Ev.Type_ = SDL_FingerDown) or (Ev.Type_ = SDL_FingerMotion) then begin
-				TouchControls.HandleEvent(@Ev)
-			end else
-			If (Ev.Type_ = SDL_ControllerDeviceAdded) or (Ev.Type_ = SDL_ControllerDeviceRemoved) then begin
-				Controllers.HandleDeviceEvent(@Ev)
-			end else
-			If (Ev.Type_ = SDL_JoyBatteryUpdated) then begin
-				Controllers.HandleBatteryEvent(@Ev)
-			end else
-			If (Ev.Type_ = SDL_WindowEvent) and (Ev.Window.Event = SDL_WINDOWEVENT_RESIZED) then
-				HandleWindowResizedEvent(@Ev)
-		end;
-	until BackToMenu
+			Case Menu.ProcessEvent(@Ev) of
+				CHOICE_QUIT: begin
+					Shutdown:=True; BackToMainMenu := True
+				end;
+				CHOICE_BACK: BackToMainMenu := True;
+				'G': OpenGithubLink();
+				'L': OpenLiberapayLink();
+			end
+		end
+	until BackToMainMenu;
+	Menu.Destroy()
 End;
 
 End.
