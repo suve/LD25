@@ -34,7 +34,7 @@ Procedure TouchControlsMenu();
 Const
 	WHEEL_SIZE = 72;
 	SHOOT_BTN_SIZE = 24;
-	TOUCHY_MARGIN = 112;
+	TOUCHY_MARGIN = 64;
 Var
 	State, Cursor: TTouchControlState;
 	StateChanged: Boolean;
@@ -68,38 +68,10 @@ Var
 		MovementWheel[8] := MovementWheel[0]
 	End;
 
-	Procedure CursorPrev();
-	Begin
-		If (Cursor = Low(TTouchControlState)) then
-			Cursor := High(TTouchControlState)
-		else
-			Cursor := TTouchControlState(Ord(Cursor) - 1)
-	End;
-
-	Procedure CursorNext();
-	Begin
-		If (Cursor = High(TTouchControlState)) then
-			Cursor := Low(TTouchControlState)
-		else
-			Cursor := TTouchControlState(Ord(Cursor) + 1)
-	End;
-
-	Procedure CursorActivate();
-	Begin
-		State := Cursor;
-		StateChanged := True	
-	End;
-
-Const
-	DISABLED_LABEL = 'DISABLED';
-	RIGHT_HAND_LABEL = 'RIGHT-HANDED';
-	LEFT_HAND_LABEL = 'LEFT-HANDED';
-
 Var
+	YPos: sInt;
+	Menu: TMenu;
 	Finished, SaveChanges: Boolean;
-
-	DisabledBtn, RightHandBtn, LeftHandBtn: TSDL_Rect;
-	YPos, ButtonSpacing: sInt;
 Begin
 	(*
 	 * Pre-calculate positions for some UI elements.
@@ -107,7 +79,7 @@ Begin
 	 *
 	 * Would be great if we could do this at compile time.
 	 *)
-	YPos := TitleGfx^.H + ((Font^.CharH + Font^.SpacingY) * 4);
+	YPos := RESOL_H - (WHEEL_SIZE * 5 div 4);
 	With WheelRect do begin
 		Y := YPos;
 		W := WHEEL_SIZE;
@@ -124,34 +96,19 @@ Begin
 		H := SHOOT_BTN_SIZE
 	end;
 
-	Font^.Scale := 2;
-	ButtonSpacing := (WHEEL_SIZE - (Font^.CharH * Font^.Scale * 3)) div 4;
-
-	YPos := WheelRect.Y + ButtonSpacing;
-	With DisabledBtn do begin
-		W := GetTextWidth(DISABLED_LABEL, Font);
-		H := Font^.CharH * Font^.Scale;
-		X := (RESOL_W - W) div 2;
-		Y := YPos;
-	end;
-
-	YPos += (Font^.CharH * Font^.Scale) + ButtonSpacing;
-	With RightHandBtn do begin
-		W := GetTextWidth(RIGHT_HAND_LABEL, Font);
-		H := Font^.CharH * Font^.Scale;
-		X := (RESOL_W - W) div 2;
-		Y := YPos;
-	end;
-
-	YPos += (Font^.CharH * Font^.Scale) + ButtonSpacing;
-	With LeftHandBtn do begin
-		W := GetTextWidth(LEFT_HAND_LABEL, Font);
-		H := Font^.CharH * Font^.Scale;
-		X := (RESOL_W - W) div 2;
-		Y := YPos;
-	end;
+	Menu.Create(3);
+	Menu.SetFontScale(2);
+	Menu.AddItem('D', 'DISABLED', @MenuActiveColour);
+	Menu.AddItem('R', 'MOVE / FIRE', @MenuActiveColour);
+	Menu.AddItem('L', 'FIRE / MOVE', @MenuActiveColour);
+	Menu.SetTop(TitleGfx^.H + Font^.CharH * 2);
+	Menu.SetBottom(WheelRect.Y);
 
 	State := TouchControls.GetState();
+	Case State of
+		TCS_RIGHT_HANDED: Menu.SetSelection('R');
+		TCS_LEFT_HANDED: Menu.SetSelection('L');
+	end;
 	OnStateChanged(); // Trigger re-positioning
 	Cursor := State;
 
@@ -176,20 +133,7 @@ Begin
 			PrintText(['MOVEMENT', 'WHEEL'], Font, WheelRect.X + (WHEEL_SIZE div 2), WheelRect.Y + (WHEEL_SIZE div 2), ALIGN_CENTRE, ALIGN_MIDDLE, @GreyColour);
 		end;
 
-		Font^.Scale := 2;
-		PrintText(DISABLED_LABEL, Font, DisabledBtn.X, DisabledBtn.Y, ALIGN_LEFT, ALIGN_TOP, @MenuActiveColour);
-		PrintText(RIGHT_HAND_LABEL, Font, RightHandBtn.X, RightHandBtn.Y, ALIGN_LEFT, ALIGN_TOP, @MenuActiveColour);
-		PrintText(LEFT_HAND_LABEL, Font, LeftHandBtn.X, LeftHandBtn.Y, ALIGN_LEFT, ALIGN_TOP, @MenuActiveColour);
-
-		Case Cursor of
-			TCS_DISABLED:
-				DrawSelection(@DisabledBtn, @MenuActiveColour);
-			TCS_RIGHT_HANDED:
-				DrawSelection(@RightHandBtn, @MenuActiveColour);
-			TCS_LEFT_HANDED:
-				DrawSelection(@LeftHandBtn, @MenuActiveColour);
-		end;
-
+		Menu.Draw();
 		Rendering.FinishFrame();
 
 		AdvanceTime();
@@ -197,60 +141,26 @@ Begin
 
 		StateChanged := False;
 		While (SDL_PollEvent(@Ev)>0) do begin
-			If (Ev.Type_ = SDL_QuitEv) then begin
-				Shutdown:=True; Finished := True
-			end else
-			If (Ev.Type_ = SDL_KeyDown) then Case Ev.Key.Keysym.Sym of
-				SDLK_Escape, SDLK_AC_BACK: begin
+			Case Menu.ProcessEvent(@Ev) of
+				CHOICE_QUIT: begin
+					Shutdown:=True; Finished := True
+				end;
+				CHOICE_BACK: begin
 					Finished := True; SaveChanges := True
 				end;
-				SDLK_Space, SDLK_Return:
-					CursorActivate();
-				SDLK_UP:
-					CursorPrev();
-				SDLK_DOWN:
-					CursorNext();
-			end else
-			If (Ev.Type_ = SDL_ControllerButtonDown) then begin
-				Case Ev.cButton.Button of
-					SDL_CONTROLLER_BUTTON_BACK: begin
-						Finished := True; SaveChanges := True
-					end;
-					SDL_CONTROLLER_BUTTON_START:
-						CursorActivate();
-					SDL_CONTROLLER_BUTTON_DPAD_UP:
-						CursorPrev();
-					SDL_CONTROLLER_BUTTON_DPAD_DOWN:
-						CursorNext();
-				end;
-				Controllers.SetLastUsedID(Ev.cButton.Which)
-			end else
-			If (Ev.Type_ = SDL_MouseButtonDown) then begin
-				TranslateMouseEventCoords(@Ev);
-				If MouseInRect(DisabledBtn) then begin
+				'D': begin
 					State := TCS_DISABLED;
 					StateChanged := True
-				end else
-				If MouseInRect(RightHandBtn) then begin
+				end;
+				'R': begin
 					State := TCS_RIGHT_HANDED;
 					StateChanged := True
-				end else
-				If MouseInRect(LeftHandBtn) then begin
+				end;
+				'L': begin
 					State := TCS_LEFT_HANDED;
 					StateChanged := True
-				end else
-			end else
-			If (Ev.Type_ = SDL_FingerUp) or (Ev.Type_ = SDL_FingerDown) or (Ev.Type_ = SDL_FingerMotion) then begin
-				TouchControls.HandleEvent(@Ev)
-			end else
-			If (Ev.Type_ = SDL_ControllerDeviceAdded) or (Ev.Type_ = SDL_ControllerDeviceRemoved) then begin
-				Controllers.HandleDeviceEvent(@Ev)
-			end else
-			If (Ev.Type_ = SDL_JoyBatteryUpdated) then begin
-				Controllers.HandleBatteryEvent(@Ev)
-			end else
-			If (Ev.Type_ = SDL_WindowEvent) and (Ev.Window.Event = SDL_WINDOWEVENT_RESIZED) then
-				HandleWindowResizedEvent(@Ev)
+				end
+			end
 		end;
 
 		If (StateChanged) then OnStateChanged()
