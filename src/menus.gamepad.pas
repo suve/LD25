@@ -285,14 +285,6 @@ Type
 		AT_MOVEMENT
 	);
 
-	TSelection = (
-		SEL_DEAD_ZONE,
-		SEL_RUMBLE,
-		SEL_MOVEMENT,
-		SEL_SHOOT_LEFT,
-		SEL_SHOOT_RIGHT
-	);
-
 Procedure ConfigureGamepad();
 Const
 	LABEL_DEAD_ZONE = 'DEAD ZONE';
@@ -321,7 +313,6 @@ Var
 	AssignTextColour: PSDL_Colour;
 	DeadZoneStr, LeftStr, RightStr: AnsiString;
 	LeftHighlight, RightHighlight: THighlightID;
-	Selection: TSelection;
 
 	Procedure ChangeDeadZone();
 	Var
@@ -383,6 +374,11 @@ Var
 			PadMovementMode := CMM_INVALID
 	End;
 
+	Procedure MaybeTriggerAssignment(Target: TAssignmentTarget);
+	Begin
+		If(ControllerCount > 0) then AssignTo := Target
+	End;
+
 	Procedure MaybeAssignAxis(Ev: PSDL_Event);
 	Var
 		ax: TSDL_GameControllerAxis;
@@ -425,6 +421,9 @@ Var
 		btn: TSDL_GameControllerButton;
 	Begin
 		btn := Ev^.cButton.Button;
+		If(Btn = SDL_CONTROLLER_BUTTON_BACK) then begin
+			AssignTo := AT_NONE
+		end else
 		If(AssignTo = AT_SHOOT_LEFT) then begin
 			InvalidateButton(btn);
 			PadShootLeft.SetButton(btn);
@@ -461,35 +460,27 @@ Var
 		end
 	End;
 
-	Procedure SelectPrevious();
-	Begin
-		If (Selection = Low(TSelection)) then
-			Selection := High(TSelection)
-		else
-			Selection := TSelection(Ord(Selection) - 1)
-	End;
+Var
+	Menu: TMenu;
+	BackToMainMenu: Boolean;
 
-	Procedure SelectNext();
+	Procedure HandleMenuChoice();
 	Begin
-		If (Selection = High(TSelection)) then
-			Selection := Low(TSelection)
-		else
-			Selection := TSelection(Ord(Selection) + 1)
-	End;
-
-	Procedure SelectionActivate();
-	Begin
-		Case Selection of
-			SEL_DEAD_ZONE:
-				ChangeDeadZone();
-			SEL_RUMBLE:
-				ToggleRumble();
-			SEL_MOVEMENT:
-				If(ControllerCount > 0) then AssignTo := AT_MOVEMENT;
-			SEL_SHOOT_LEFT:
-				If(ControllerCount > 0) then AssignTo := AT_SHOOT_LEFT;
-			SEL_SHOOT_RIGHT:
-				If(ControllerCount > 0) then AssignTo := AT_SHOOT_RIGHT;
+		Case Menu.ProcessEvent(@Ev) of
+			CHOICE_QUIT: begin
+				Shutdown := True; BackToMainMenu := True
+			end;
+			CHOICE_BACK: begin
+				If(AssignTo <> AT_NONE) then
+					AssignTo := AT_NONE
+				else
+					BackToMainMenu := True
+			end;
+			'D': ChangeDeadZone();
+			'V': ToggleRumble();
+			'M': MaybeTriggerAssignment(AT_MOVEMENT);
+			'L': MaybeTriggerAssignment(AT_SHOOT_LEFT);
+			'R': MaybeTriggerAssignment(AT_SHOOT_RIGHT);
 		end
 	End;
 
@@ -506,12 +497,11 @@ Const
 Var
 	Idx, YPos: uInt;
 	BlinkVisible: Boolean;
+	OptionFirstMargin, OptionOuterMargin, OptionInnerMargin: sInt;
 	DeadRect, RumbleRect, MovementRect, LeftRect, RightRect: TSDL_Rect;
 	PadRect: TSDL_Rect;
 	LastUsedControllerID: TSDL_JoystickID;
 	TextColour: PSDL_Colour;
-
-	OptionFirstMargin, OptionOuterMargin, OptionInnerMargin: sInt;
 Begin
 	OnAssign();
 	WriteStr(DeadZoneStr, Trunc(DeadZone.Percentage * 100), '%');
@@ -539,8 +529,16 @@ Begin
 	SDL_SetTextureAlphaMod(GamepadButtonsGfx^.Tex, 127);
 	SDL_SetTextureBlendMode(GamepadButtonsGfx^.Tex, SDL_BLENDMODE_BLEND);
 
-	Selection := SEL_MOVEMENT;
-	While True do begin
+	Menu.Create(5);
+	Menu.AddItem('D', '', NIL);
+	Menu.AddItem('V', '', NIL);
+	Menu.AddItem('M', '', NIL);
+	Menu.AddItem('L', '', NIL);
+	Menu.AddItem('R', '', NIL);
+	Menu.SetSelection('M');
+
+	BackToMainMenu := False;
+	Repeat
 		BlinkVisible := ((GetTicks() div BLINK_PERIOD) mod 2) = 1;
 
 		Rendering.BeginFrame();
@@ -619,17 +617,12 @@ Begin
 			For Idx := 0 to 3 do
 				RenderHighlight(THighlightID(Ord(MOVEMENT_HIGHLIGHT[PadMovementMode]) + Idx), @PadRect, @LimeColour);
 
-		Case Selection of
-			SEL_DEAD_ZONE:
-				Menus.DrawSelection(@DeadRect, @MenuActiveColour);
-			SEL_RUMBLE:
-				Menus.DrawSelection(@RumbleRect, @MenuActiveColour);
-			SEL_MOVEMENT:
-				Menus.DrawSelection(@MovementRect, AssignTextColour);
-			SEL_SHOOT_LEFT:
-				Menus.DrawSelection(@LeftRect, AssignTextColour);
-			SEL_SHOOT_RIGHT:
-				Menus.DrawSelection(@RightRect, AssignTextColour);
+		Case Menu.GetSelectionKey() of
+			'D': Menus.DrawSelection(@DeadRect, @MenuActiveColour);
+			'V': Menus.DrawSelection(@RumbleRect, @MenuActiveColour);
+			'M': Menus.DrawSelection(@MovementRect, AssignTextColour);
+			'L': Menus.DrawSelection(@LeftRect, AssignTextColour);
+			'R': Menus.DrawSelection(@RightRect, AssignTextColour);
 		end;
 
 		Rendering.FinishFrame();
@@ -638,41 +631,17 @@ Begin
 		UpdateMenuColours();
 
 		While (SDL_PollEvent(@Ev)>0) do begin
-			If (Ev.Type_ = SDL_QuitEv) then begin
-				Shutdown:=True; Exit()
-			end else
-			If (Ev.Type_ = SDL_KeyDown) then begin
-				If ((Ev.Key.Keysym.Sym = SDLK_Escape) or (Ev.Key.Keysym.Sym = SDLK_AC_BACK)) then begin
-					If(AssignTo <> AT_NONE) then AssignTo := AT_NONE else Exit()
-				end else
-				If (Ev.Key.Keysym.Sym = SDLK_Space) or (Ev.Key.Keysym.Sym = SDLK_Return) then begin
-					SelectionActivate
-				end else
-				If (Ev.Key.Keysym.Sym = SDLK_UP) then begin
-					SelectPrevious()
-				end else
-				If (Ev.Key.Keysym.Sym = SDLK_DOWN) then begin
-					SelectNext()
-				end else
-			end else
+			(*
+			 * This is quite a mess, as some events are handled directly,
+			 * while some are delegated to the invisible TMenu.
+			 *)
 			If (Ev.Type_ = SDL_ControllerButtonDown) then begin
 				Controllers.SetLastUsedID(Ev.cButton.Which);
 
-				If (Ev.cButton.Button = SDL_CONTROLLER_BUTTON_BACK) then begin
-					If(AssignTo <> AT_NONE) then AssignTo := AT_NONE else Exit()
-				end else
-				If (AssignTo = AT_NONE) then begin
-					If (Ev.cButton.Button = SDL_CONTROLLER_BUTTON_DPAD_UP) then begin
-						SelectPrevious()
-					end else
-					If (Ev.cButton.Button = SDL_CONTROLLER_BUTTON_DPAD_DOWN) then begin
-						SelectNext()
-					end else
-					If (Ev.cButton.Button = SDL_CONTROLLER_BUTTON_START) then begin
-						SelectionActivate
-					end else
-				end else
+				If (AssignTo <> AT_NONE) then
 					MaybeAssignButton(@Ev)
+				else
+					HandleMenuChoice()
 			end else
 			If (Ev.Type_ = SDL_ControllerAxisMotion) then begin
 				Controllers.SetLastUsedID(Ev.cAxis.Which);
@@ -680,36 +649,20 @@ Begin
 			end else
 			If (Ev.Type_ = SDL_MouseButtonDown) then begin
 				TranslateMouseEventCoords(@Ev);
-				If(MouseInRect(DeadRect)) then begin
-					ChangeDeadZone()
-				end else
-				If(MouseInRect(RumbleRect)) then begin
-					ToggleRumble()
-				end else
-				If(MouseInRect(MovementRect)) then begin
-					If(ControllerCount > 0) then AssignTo := AT_MOVEMENT
-				end else
-				If(MouseInRect(LeftRect)) then begin
-					If(ControllerCount > 0) then AssignTo := AT_SHOOT_LEFT
-				end else
-				If(MouseInRect(RightRect)) then begin
-					If(ControllerCount > 0) then AssignTo := AT_SHOOT_RIGHT
-				end else
+				If(MouseInRect(DeadRect)) then ChangeDeadZone()
+				else If(MouseInRect(RumbleRect)) then ToggleRumble()
+				else If(MouseInRect(MovementRect)) then MaybeTriggerAssignment(AT_MOVEMENT)
+				else If(MouseInRect(LeftRect)) then MaybeTriggerAssignment(AT_SHOOT_LEFT)
+				else If(MouseInRect(RightRect)) then MaybeTriggerAssignment(AT_SHOOT_RIGHT)
 			end else
 			If (Ev.Type_ = SDL_ControllerDeviceAdded) or (Ev.Type_ = SDL_ControllerDeviceRemoved) then begin
 				Controllers.HandleDeviceEvent(@Ev);
 				UpdateControllerList();
 			end else
-			If (Ev.Type_ = SDL_JoyBatteryUpdated) then begin
-				Controllers.HandleBatteryEvent(@Ev)
-			end else
-			If (Ev.Type_ = SDL_FingerUp) or (Ev.Type_ = SDL_FingerDown) or (Ev.Type_ = SDL_FingerMotion) then begin
-				TouchControls.HandleEvent(@Ev)
-			end else
-			If (Ev.Type_ = SDL_WindowEvent) and (Ev.Window.Event = SDL_WINDOWEVENT_RESIZED) then
-				HandleWindowResizedEvent(@Ev)
+				HandleMenuChoice()
 		end;
-	end;
+	until BackToMainMenu;
+	Menu.Destroy()
 End;
 
 End.
