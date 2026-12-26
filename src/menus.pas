@@ -44,7 +44,7 @@ Type
 			Selected: sInt;
 
 			FontScale: uInt;
-			VertPos, VertSpacing: uInt;
+			Top, Bottom, VertSpacing: uInt;
 
 			OffsetsAreDirty: Boolean;
 			Procedure RecalculateOffsets();
@@ -61,7 +61,8 @@ Type
 			Procedure SelectNext();
 
 			Procedure SetFontScale(Scale: uInt);
-			Procedure SetVerticalOffset(Offset: uInt);
+			Procedure SetTop(NewTop: uInt);
+			Procedure SetBottom(NewBottom: uInt);
 
 			Procedure Draw();
 			Function ProcessEvent(ev: PSDL_Event):Char;
@@ -93,7 +94,7 @@ Var
 	TotalVerticalSpace: uInt;
 	RowHeight: uInt;
 Begin
-	TotalVerticalSpace := RESOL_H - Self.VertPos;
+	TotalVerticalSpace := Self.Bottom - Self.Top;
 	RowHeight := Assets.Font^.CharH * Self.FontScale;
 
 	Self.VertSpacing := (TotalVerticalSpace - (RowHeight * Self.Count)) div (Self.Count + 1);
@@ -187,12 +188,20 @@ Begin
 	Self.OffsetsAreDirty := True
 End;
 
-Procedure TMenu.SetVerticalOffset(Offset: uInt);
+Procedure TMenu.SetTop(NewTop: uInt);
 Begin
-	If (Offset = Self.VertPos) then Exit();
+	If (NewTop <> Self.Top) then begin
+		Self.Top := NewTop;
+		Self.OffsetsAreDirty := True
+	end
+End;
 
-	Self.VertPos := Offset;
-	Self.OffsetsAreDirty := True
+Procedure TMenu.SetBottom(NewBottom: uInt);
+Begin
+	If (NewBottom <> Self.Bottom) then begin
+		Self.Bottom := NewBottom;
+		Self.OffsetsAreDirty := True
+	end
 End;
 
 Procedure TMenu.Draw();
@@ -203,7 +212,7 @@ Var
 Begin
 	If (Self.OffsetsAreDirty) then Self.RecalculateOffsets();
 
-	YPos := Self.VertPos + Self.VertSpacing;
+	YPos := Self.Top + Self.VertSpacing;
 	RowHeight := Assets.Font^.CharH * Self.FontScale;
 
 	Font^.Scale := Self.FontScale;
@@ -265,7 +274,7 @@ Var
 Begin
 	If (Self.OffsetsAreDirty) then Self.RecalculateOffsets();
 
-	YPos := Self.VertPos + Self.VertSpacing;
+	YPos := Self.Top + Self.VertSpacing;
 	RowHeight := Assets.Font^.CharH * Self.FontScale;
 
 	Idx := (Ev^.Button.Y - YPos) div (RowHeight + VertSpacing);
@@ -313,7 +322,8 @@ Begin
 	Self.Count := 0;
 	Self.Selected := 0;
 	Self.FontScale := 1;
-	Self.VertPos := TitleGfx^.H;
+	Self.Top := TitleGfx^.H;
+	Self.Bottom := RESOL_H;
 	Self.OffsetsAreDirty := True
 End;
 

@@ -108,7 +108,7 @@ Begin
 		DrawColourPreview(@CurrentCol, (RESOL_W - RectWidth) div 2, YPos);
 
 		YPos += RectHeight + (Font^.CharH * Font^.Scale) div 2;
-		Menu.SetVerticalOffset(YPos);
+		Menu.SetTop(YPos);
 		Menu.Draw();
 
 		Rendering.FinishFrame();
@@ -168,7 +168,7 @@ Begin
 	Menu.Create(8);
 	Menu.SetFontScale(2);
 	For Idx := 0 to 7 do Menu.AddItem(Chr(48 + Idx), UpperCase(ColourName[Idx]), @MenuActiveColour);
-	Menu.SetVerticalOffset(TitleGfx^.H + (Font^.CharH * 3));
+	Menu.SetTop(TitleGfx^.H + (Font^.CharH * 3));
 
 	Finished := False;
 	Repeat

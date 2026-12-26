@@ -54,7 +54,7 @@ Begin
 		PrintText('SETTINGS', Font,(RESOL_W div 2),YPos,ALIGN_CENTRE,ALIGN_TOP,NIL);
 
 		YPos += ((Font^.CharH * Font^.Scale) * 3) div 2;
-		Menu.SetVerticalOffset(YPos);
+		Menu.SetTop(YPos);
 
 		Menu.Draw();
 		Rendering.FinishFrame();

@@ -86,7 +86,7 @@ Begin
 		PrintText('SELECT GAMEWORLD', Font, (RESOL_W div 2), YPos, ALIGN_CENTRE, ALIGN_TOP, NIL);
 		YPos += (Font^.CharH * Font^.Scale);
 
-		Menu.SetVerticalOffset(YPos);
+		Menu.SetTop(YPos);
 		Menu.Draw();
 
 		Rendering.FinishFrame();
