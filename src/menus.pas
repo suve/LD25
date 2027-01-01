@@ -39,7 +39,9 @@ Type
 				Key: Char;
 				Caption: AnsiString;
 				Colour: PSDL_Colour;
+				OnLeft: TItemCallback;
 				OnEnter: TItemCallback;
+				OnRight: TItemCallback;
 				Width: uInt;
 			end;
 		Private
@@ -62,7 +64,7 @@ Type
 				Key: Char;
 				Caption: AnsiString;
 				Colour: PSDL_Colour;
-				OnEnter: TItemCallback
+				OnLeft, OnEnter, OnRight: TItemCallback
 			): sInt; Overload;
 			Function EditItem(Index: sInt; NewCaption: AnsiString): Boolean;
 
@@ -125,14 +127,14 @@ End;
 
 Function TMenu.AddItem(Key: Char; Caption: AnsiString; Colour: PSDL_Colour): sInt; Overload;
 Begin
-	Result := Self.AddItem(Key, Caption, Colour, NIL)
+	Result := Self.AddItem(Key, Caption, Colour, NIL, NIL, NIL)
 End;
 
 Function TMenu.AddItem(
 	Key: Char;
 	Caption: AnsiString;
 	Colour: PSDL_Colour;
-	OnEnter: TItemCallback
+	OnLeft, OnEnter, OnRight: TItemCallback
 ): sInt;
 Begin
 	Result := Self.Count;
@@ -140,7 +142,9 @@ Begin
 
 	Self.Items[Self.Count].Key := Key;
 	Self.Items[Self.Count].Colour := Colour;
+	Self.Items[Self.Count].OnLeft := OnLeft;
 	Self.Items[Self.Count].OnEnter := OnEnter;
+	Self.Items[Self.Count].OnRight := OnRight;
 	SetItemCaption(Self.Count, Caption);
 
 	Self.OffsetsAreDirty := True;
@@ -270,9 +274,19 @@ Begin
 	end
 End;
 
+Procedure OnLeftCallback(Var It: TMenu.TMenuItem); Inline;
+Begin
+	If(It.OnLeft <> NIL) then It.OnLeft(It.Key)
+End;
+
 Procedure OnEnterCallback(Var It: TMenu.TMenuItem); Inline;
 Begin
 	If(It.OnEnter <> NIL) then It.OnEnter(It.Key)
+End;
+
+Procedure OnRightCallback(Var It: TMenu.TMenuItem); Inline;
+Begin
+	If(It.OnRight <> NIL) then It.OnRight(It.Key)
 End;
 
 Function TMenu.ProcessControllerButtonEvent(ev: PSDL_Event): Char;
@@ -289,7 +303,11 @@ Begin
 		If (Ev^.cButton.Button = SDL_CONTROLLER_BUTTON_DPAD_UP) then
 			Self.SelectPrevious()
 		else if (Ev^.cButton.Button = SDL_CONTROLLER_BUTTON_DPAD_DOWN) then
-			Self.SelectNext();
+			Self.SelectNext()
+		else if (Ev^.cButton.Button = SDL_CONTROLLER_BUTTON_DPAD_LEFT) then
+			OnLeftCallback(Self.Items[Self.Selected])
+		else if (Ev^.cButton.Button = SDL_CONTROLLER_BUTTON_DPAD_RIGHT) then
+			OnRightCallback(Self.Items[Self.Selected]);
 
 		Result := CHOICE_NONE
 	end
@@ -307,7 +325,11 @@ Begin
 		If (Ev^.Key.Keysym.Sym = SDLK_UP) then
 			Self.SelectPrevious()
 		else if (Ev^.Key.Keysym.Sym = SDLK_DOWN) then
-			Self.SelectNext();
+			Self.SelectNext()
+		else if (Ev^.Key.Keysym.Sym = SDLK_LEFT) then
+			OnLeftCallback(Self.Items[Self.Selected])
+		else if (Ev^.Key.Keysym.Sym = SDLK_RIGHT) then
+			OnRightCallback(Self.Items[Self.Selected]);
 
 		Result := CHOICE_NONE
 	end
