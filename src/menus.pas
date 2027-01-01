@@ -1,6 +1,6 @@
 (*
  * colorful - simple 2D sideview shooter
- * Copyright (C) 2022-2026 suve (a.k.a. Artur Frenszek-Iwicki)
+ * Copyright (C) 2022-2027 suve (a.k.a. Artur Frenszek-Iwicki)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License, version 3,
@@ -29,13 +29,16 @@ Const
 	CHOICE_NONE = '?';
 
 Type
+	TCallback = Procedure(Key: Char);
+
 	PMenu = ^TMenu;
 	TMenu = object
 		Private Type
 			TMenuItem = record
-				Letter: Char;
+				Key: Char;
 				Caption: AnsiString;
 				Colour: PSDL_Colour;
+				OnEnter: TCallback;
 				Width: uInt;
 			end;
 		Private
@@ -50,13 +53,19 @@ Type
 			Procedure RecalculateOffsets();
 			Procedure SetItemCaption(Index: sInt; Caption: AnsiString);
 		Public
-			Function AddItem(Letter: Char; Caption: AnsiString; Colour: PSDL_Colour): sInt;
+			Function AddItem(Key: Char; Caption: AnsiString; Colour: PSDL_Colour): sInt; Overload;
+			Function AddItem(
+				Key: Char;
+				Caption: AnsiString;
+				Colour: PSDL_Colour;
+				OnEnter: TCallback
+			): sInt; Overload;
 			Function EditItem(Index: sInt; NewCaption: AnsiString): Boolean;
 
 			Function GetSelectionIndex: sInt;
 			Function GetSelectionKey: Char;
 			Procedure SetSelection(Index: sInt);
-			Procedure SetSelection(Letter: Char);
+			Procedure SetSelection(Key: Char);
 			Procedure SelectPrevious();
 			Procedure SelectNext();
 
@@ -107,13 +116,24 @@ Begin
 	Self.Items[Index].Width := (Fonts.GetTextWidth(Self.Items[Index].Caption, Assets.Font) * Self.FontScale) div Assets.Font^.Scale
 End;
 
-Function TMenu.AddItem(Letter: Char; Caption: AnsiString; Colour: PSDL_Colour): sInt;
+Function TMenu.AddItem(Key: Char; Caption: AnsiString; Colour: PSDL_Colour): sInt; Overload;
+Begin
+	Result := Self.AddItem(Key, Caption, Colour, NIL)
+End;
+
+Function TMenu.AddItem(
+	Key: Char;
+	Caption: AnsiString;
+	Colour: PSDL_Colour;
+	OnEnter: TCallback
+): sInt;
 Begin
 	Result := Self.Count;
 	If (Self.Count = Length(Self.Items)) then SetLength(Self.Items, Self.Count+1);
 
-	Self.Items[Self.Count].Letter := Letter;
+	Self.Items[Self.Count].Key := Key;
 	Self.Items[Self.Count].Colour := Colour;
+	Self.Items[Self.Count].OnEnter := OnEnter;
 	SetItemCaption(Self.Count, Caption);
 
 	Self.OffsetsAreDirty := True;
@@ -138,7 +158,7 @@ End;
 
 Function TMenu.GetSelectionKey: Char;
 Begin
-	Result := Self.Items[Self.Selected].Letter
+	Result := Self.Items[Self.Selected].Key
 End;
 
 Procedure TMenu.SetSelection(Index: sInt);
@@ -151,12 +171,12 @@ Begin
 		Self.Selected := Index
 End;
 
-Procedure TMenu.SetSelection(Letter: Char);
+Procedure TMenu.SetSelection(Key: Char);
 Var
 	Idx: sInt;
 Begin
 	For Idx := 0 to (Self.Count - 1) do
-		If Letter = Self.Items[Idx].Letter then begin
+		If Key = Self.Items[Idx].Key then begin
 			Self.Selected := Idx;
 			Break
 		end
@@ -233,13 +253,19 @@ Begin
 	end
 End;
 
+Procedure OnEnterCallback(Var It: TMenu.TMenuItem); Inline;
+Begin
+	If(It.OnEnter <> NIL) then It.OnEnter(It.Key)
+End;
+
 Function TMenu.ProcessControllerButtonEvent(ev: PSDL_Event): Char;
 Begin
 	Controllers.SetLastUsedID(Ev^.cButton.Which);
 
-	If (Ev^.cButton.Button = SDL_CONTROLLER_BUTTON_START) then
-		Result := Self.Items[Self.Selected].Letter
-	else if (Ev^.cButton.Button = SDL_CONTROLLER_BUTTON_BACK) then
+	If (Ev^.cButton.Button = SDL_CONTROLLER_BUTTON_START) then begin
+		OnEnterCallback(Self.Items[Self.Selected]);
+		Result := Self.Items[Self.Selected].Key
+	end else if (Ev^.cButton.Button = SDL_CONTROLLER_BUTTON_BACK) then
 		Result := CHOICE_BACK
 	else begin
 		If (Ev^.cButton.Button = SDL_CONTROLLER_BUTTON_DPAD_UP) then
@@ -253,9 +279,10 @@ End;
 
 Function TMenu.ProcessKeyboardEvent(ev: PSDL_Event): Char;
 Begin
-	If (Ev^.Key.Keysym.Sym = SDLK_Return) or (Ev^.Key.Keysym.Sym = SDLK_Space) then
-		Result := Self.Items[Self.Selected].Letter
-	else if (Ev^.Key.Keysym.Sym = SDLK_Escape) or (Ev^.Key.Keysym.Sym = SDLK_AC_Back) then
+	If (Ev^.Key.Keysym.Sym = SDLK_Return) or (Ev^.Key.Keysym.Sym = SDLK_Space) then begin
+		OnEnterCallback(Self.Items[Self.Selected]);
+		Result := Self.Items[Self.Selected].Key;
+	end else if (Ev^.Key.Keysym.Sym = SDLK_Escape) or (Ev^.Key.Keysym.Sym = SDLK_AC_Back) then
 		Result := CHOICE_BACK
 	else begin
 		If (Ev^.Key.Keysym.Sym = SDLK_UP) then
@@ -280,7 +307,10 @@ Begin
 	Idx := (Ev^.Button.Y - YPos) div (RowHeight + VertSpacing);
 	If (Idx >= 0) and (Idx < Self.Count) then begin
 		YPos := Ev^.Button.Y - YPos - (Idx * (RowHeight + VertSpacing));
-		If (YPos < RowHeight) then Exit(Self.Items[Idx].Letter)
+		If (YPos < RowHeight) then begin
+			OnEnterCallback(Self.Items[Idx]);
+			Exit(Self.Items[Idx].Key)
+		end
 	end;
 
 	Result := CHOICE_NONE
