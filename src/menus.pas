@@ -29,7 +29,8 @@ Const
 	CHOICE_NONE = '?';
 
 Type
-	TCallback = Procedure(Key: Char);
+	TCallback = Procedure;
+	TItemCallback = Procedure(Key: Char);
 
 	PMenu = ^TMenu;
 	TMenu = object
@@ -38,13 +39,16 @@ Type
 				Key: Char;
 				Caption: AnsiString;
 				Colour: PSDL_Colour;
-				OnEnter: TCallback;
+				OnEnter: TItemCallback;
 				Width: uInt;
 			end;
 		Private
 			Items: Array of TMenuItem;
 			Count: sInt;
 			Selected: sInt;
+
+			OnBack: TCallback;
+			OnQuit: TCallback;
 
 			FontScale: uInt;
 			Top, Bottom, VertSpacing: uInt;
@@ -58,7 +62,7 @@ Type
 				Key: Char;
 				Caption: AnsiString;
 				Colour: PSDL_Colour;
-				OnEnter: TCallback
+				OnEnter: TItemCallback
 			): sInt; Overload;
 			Function EditItem(Index: sInt; NewCaption: AnsiString): Boolean;
 
@@ -72,6 +76,9 @@ Type
 			Procedure SetFontScale(Scale: uInt);
 			Procedure SetTop(NewTop: uInt);
 			Procedure SetBottom(NewBottom: uInt);
+
+			Procedure SetBackCallback(Clbk: TCallback);
+			Procedure SetQuitCallback(Clbk: TCallback);
 
 			Procedure Draw();
 			Function ProcessEvent(ev: PSDL_Event):Char;
@@ -125,7 +132,7 @@ Function TMenu.AddItem(
 	Key: Char;
 	Caption: AnsiString;
 	Colour: PSDL_Colour;
-	OnEnter: TCallback
+	OnEnter: TItemCallback
 ): sInt;
 Begin
 	Result := Self.Count;
@@ -224,6 +231,16 @@ Begin
 	end
 End;
 
+Procedure TMenu.SetBackCallback(Clbk: TCallback);
+Begin
+	Self.OnBack := Clbk
+End;
+
+Procedure TMenu.SetQuitCallback(Clbk: TCallback);
+Begin
+	Self.OnQuit := Clbk
+End;
+
 Procedure TMenu.Draw();
 Var
 	Idx: sInt;
@@ -265,9 +282,10 @@ Begin
 	If (Ev^.cButton.Button = SDL_CONTROLLER_BUTTON_START) then begin
 		OnEnterCallback(Self.Items[Self.Selected]);
 		Result := Self.Items[Self.Selected].Key
-	end else if (Ev^.cButton.Button = SDL_CONTROLLER_BUTTON_BACK) then
+	end else if (Ev^.cButton.Button = SDL_CONTROLLER_BUTTON_BACK) then begin
+		If(Self.OnBack <> NIL) then Self.OnBack();
 		Result := CHOICE_BACK
-	else begin
+	end else begin
 		If (Ev^.cButton.Button = SDL_CONTROLLER_BUTTON_DPAD_UP) then
 			Self.SelectPrevious()
 		else if (Ev^.cButton.Button = SDL_CONTROLLER_BUTTON_DPAD_DOWN) then
@@ -282,9 +300,10 @@ Begin
 	If (Ev^.Key.Keysym.Sym = SDLK_Return) or (Ev^.Key.Keysym.Sym = SDLK_Space) then begin
 		OnEnterCallback(Self.Items[Self.Selected]);
 		Result := Self.Items[Self.Selected].Key;
-	end else if (Ev^.Key.Keysym.Sym = SDLK_Escape) or (Ev^.Key.Keysym.Sym = SDLK_AC_Back) then
+	end else if (Ev^.Key.Keysym.Sym = SDLK_Escape) or (Ev^.Key.Keysym.Sym = SDLK_AC_Back) then begin
+		If(Self.OnBack <> NIL) then Self.OnBack();
 		Result := CHOICE_BACK
-	else begin
+	end else begin
 		If (Ev^.Key.Keysym.Sym = SDLK_UP) then
 			Self.SelectPrevious()
 		else if (Ev^.Key.Keysym.Sym = SDLK_DOWN) then
@@ -318,7 +337,10 @@ End;
 
 Function TMenu.ProcessEvent(ev: PSDL_Event): Char;
 Begin
-	If (Ev^.Type_ = SDL_QuitEv) then Exit(CHOICE_QUIT);
+	If (Ev^.Type_ = SDL_QuitEv) then begin
+		If(Self.OnQuit <> NIL) then Self.OnQuit();
+		Exit(CHOICE_QUIT)
+	end;
 	If (Ev^.Type_ = SDL_KeyDown) then Exit(Self.ProcessKeyboardEvent(ev));
 	If (Ev^.Type_ = SDL_ControllerButtonDown) then Exit(Self.ProcessControllerButtonEvent(ev));
 	If (Ev^.Type_ = SDL_MouseButtonDown) then begin
@@ -351,6 +373,8 @@ Begin
 	SetLength(Self.Items, Capacity);
 	Self.Count := 0;
 	Self.Selected := 0;
+	Self.OnBack := NIL;
+	Self.OnQuit := NIL;
 	Self.FontScale := 1;
 	Self.Top := TitleGfx^.H;
 	Self.Bottom := RESOL_H;
