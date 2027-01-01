@@ -29,8 +29,8 @@ Const
 	CHOICE_NONE = '?';
 
 Type
-	TCallback = Procedure;
-	TItemCallback = Procedure(Key: Char);
+	TCallback = Procedure is nested;
+	TItemCallback = Procedure(Key: Char) is nested;
 
 	PMenu = ^TMenu;
 	TMenu = object
