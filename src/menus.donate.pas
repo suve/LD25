@@ -1,6 +1,6 @@
 (*
  * colorful - simple 2D sideview shooter
- * Copyright (C) 2017-2026 suve (a.k.a. Artur Frenszek-Iwicki)
+ * Copyright (C) 2017-2027 suve (a.k.a. Artur Frenszek-Iwicki)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License, version 3,
@@ -27,8 +27,7 @@ Implementation
 
 Uses
 	SDL2,
-	Assets, Controllers, Colours, Fonts, Menus, Rendering, Shared, Timekeeping,
-	TouchControls;
+	Assets, Colours, Fonts, Menus, Rendering, Shared, Timekeeping;
 
 Procedure PrintMenuText(Const Text:AnsiString; Const X, Y:sInt; Const AlignX: THorizontalAlign; Const Colour: PSDL_Colour; Out Rect: TSDL_Rect);
 Var
@@ -47,6 +46,14 @@ Begin
 	end
 End;
 
+Type
+	TDonationChoice = (
+		DC_NONE,
+		DC_GITHUB,
+		DC_LIBERAPAY,
+		DC_UNDECIDED
+	);
+
 Procedure DonateScreen();
 Const
 	GitHubText    = 'GITHUB SPONSORS';
@@ -60,19 +67,27 @@ Const
 Var
 	XPos, YPos: sInt;
 	GitHubRect, LiberaPayRect: TSDL_Rect;
-	BackToMainMenu: Boolean;
+	Choice: TDonationChoice;
 	Menu: TMenu;
 
-	Procedure OpenGithubLink();
+	Procedure OnSelect(Key: Char);
 	Begin
-		SDL_OpenUrl(GitHubURL);
-		BackToMainMenu := True
+		Case Key of
+			'G': Choice := DC_GITHUB;
+			'L': Choice := DC_LIBERAPAY;
+			else Choice := DC_NONE
+		end
 	End;
 
-	Procedure OpenLiberapayLink();
+	Procedure OnBack();
 	Begin
-		SDL_OpenUrl(LiberapayURL);
-		BackToMainMenu := True
+		Choice := DC_NONE
+	End;
+
+	Procedure OnQuit();
+	Begin
+		Choice := DC_NONE;
+		Shared.Shutdown := True
 	End;
 
 Begin
@@ -80,10 +95,12 @@ Begin
 	XPos := RESOL_W div 2;
 
 	Menu.Create(2);
-	Menu.AddItem('G', '', NIL);
-	Menu.AddItem('L', '', NIL);
+	Menu.AddItem('G', '', @MenuActiveColour, NIL, @OnSelect, NIL);
+	Menu.AddItem('L', '', @MenuActiveColour, NIL, @OnSelect, NIL);
+	Menu.SetBackCallback(@OnBack);
+	Menu.SetQuitCallback(@OnQuit);
 
-	BackToMainMenu := False;
+	Choice := DC_UNDECIDED;
 	Repeat
 		Rendering.BeginFrame();
 		DrawTitle();
@@ -127,19 +144,17 @@ Begin
 			// Since we are using an invisible menu, we need to handle mouse buttons manually
 			If (Ev.Type_ = SDL_MouseButtonDown) then begin
 				TranslateMouseEventCoords(@Ev);
-				If(MouseInRect(GitHubRect)) then OpenGithubLink() else
-				If(MouseInRect(LiberaPayRect)) then OpenLiberapayLink() else
+				If(MouseInRect(GitHubRect)) then Choice := DC_GITHUB else
+				If(MouseInRect(LiberaPayRect)) then Choice := DC_LIBERAPAY else
 			end else
-			Case Menu.ProcessEvent(@Ev) of
-				CHOICE_QUIT: begin
-					Shutdown:=True; BackToMainMenu := True
-				end;
-				CHOICE_BACK: BackToMainMenu := True;
-				'G': OpenGithubLink();
-				'L': OpenLiberapayLink();
-			end
+				Menu.ProcessEvent(@Ev)
 		end
-	until BackToMainMenu;
+	until (Choice <> DC_UNDECIDED) or (Shutdown);
+
+	Case Choice of
+		DC_GITHUB: SDL_OpenURL(GithubURL);
+		DC_LIBERAPAY: SDL_OpenURL(LiberapayURL);
+	end;
 	Menu.Destroy()
 End;
 
